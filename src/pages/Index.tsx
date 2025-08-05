@@ -1,12 +1,35 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import MobileNavigation from "@/components/layout/MobileNavigation";
+import Home from "./Home";
+import Explore from "./Explore";
+import Create from "./Create";
+import Activity from "./Activity";
+import Profile from "./Profile";
 
 const Index = () => {
+  const [activeTab, setActiveTab] = useState("home");
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case "home":
+        return <Home />;
+      case "explore":
+        return <Explore />;
+      case "create":
+        return <Create />;
+      case "activity":
+        return <Activity />;
+      case "profile":
+        return <Profile />;
+      default:
+        return <Home />;
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      {renderContent()}
+      <MobileNavigation activeTab={activeTab} onTabChange={setActiveTab} />
     </div>
   );
 };

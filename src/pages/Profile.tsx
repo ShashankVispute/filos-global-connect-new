@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Settings, Grid, Heart, Bookmark, Users } from "lucide-react";
+import Header from "@/components/layout/Header";
+import UserStats from "@/components/profile/UserStats";
+import { mockUser } from "@/data/mockData";
+
+const Profile = () => {
+  const [activeTab, setActiveTab] = useState("posts");
+
+  const tabs = [
+    { id: "posts", icon: Grid, label: "Posts" },
+    { id: "liked", icon: Heart, label: "Liked" },
+    { id: "saved", icon: Bookmark, label: "Saved" },
+    { id: "tagged", icon: Users, label: "Tagged" },
+  ];
+
+  const userPosts = [
+    "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1578321272176-b7bbc0679853?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1519904981063-b0cf448d479e?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1542391481-52d4e84b2943?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=200&h=200&fit=crop"
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header 
+        title={mockUser.username} 
+        showNotifications={false} 
+        showMessages={false}
+        showGlobal={false}
+      />
+      
+      <div className="pb-20 max-w-md mx-auto">
+        {/* Profile Header */}
+        <div className="px-4 py-6">
+          <div className="flex items-center gap-4 mb-4">
+            <img
+              src={mockUser.avatar}
+              alt={mockUser.username}
+              className="w-20 h-20 rounded-full border-4 border-gradient-primary"
+            />
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h1 className="text-xl font-bold text-foreground">{mockUser.displayName}</h1>
+                {mockUser.verified && (
+                  <div className="w-5 h-5 bg-gradient-primary rounded-full flex items-center justify-center">
+                    <span className="text-xs text-primary-foreground">✓</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">@{mockUser.username}</p>
+              <p className="text-sm text-muted-foreground">{mockUser.location}</p>
+            </div>
+            <button className="p-2 hover:bg-muted rounded-full transition-colors">
+              <Settings size={20} className="text-muted-foreground" />
+            </button>
+          </div>
+
+          {/* Bio */}
+          <p className="text-sm text-foreground mb-4">{mockUser.bio}</p>
+
+          {/* Action Buttons */}
+          <div className="flex gap-2 mb-4">
+            <button className="flex-1 py-2 bg-gradient-primary text-primary-foreground rounded-lg font-medium shadow-cultural">
+              Edit Profile
+            </button>
+            <button className="flex-1 py-2 bg-muted text-muted-foreground rounded-lg font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+              Creator Tools
+            </button>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <UserStats stats={mockUser.stats} className="px-4 border-t border-b border-border" />
+
+        {/* Tabs */}
+        <div className="flex border-b border-border">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 flex items-center justify-center gap-1 py-3 border-b-2 transition-colors ${
+                  isActive 
+                    ? "border-primary text-primary" 
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon size={16} />
+                <span className="text-xs font-medium">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content Grid */}
+        <div className="grid grid-cols-3 gap-1 p-1">
+          {userPosts.map((imageUrl, index) => (
+            <div key={index} className="aspect-square relative overflow-hidden">
+              <img
+                src={imageUrl}
+                alt={`Post ${index + 1}`}
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+              />
+              <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
+            </div>
+          ))}
+        </div>
+
+        {/* Empty State for other tabs */}
+        {activeTab !== "posts" && (
+          <div className="flex flex-col items-center justify-center py-16 px-4">
+            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+              {(() => {
+                const tab = tabs.find(tab => tab.id === activeTab);
+                const Icon = tab?.icon;
+                return Icon ? <Icon size={24} className="text-muted-foreground" /> : null;
+              })()}
+            </div>
+            <h3 className="text-lg font-semibold text-foreground mb-2">
+              {activeTab === "liked" && "No liked posts yet"}
+              {activeTab === "saved" && "No saved posts yet"}
+              {activeTab === "tagged" && "No tagged posts yet"}
+            </h3>
+            <p className="text-sm text-muted-foreground text-center">
+              {activeTab === "liked" && "Posts you like will appear here"}
+              {activeTab === "saved" && "Save posts to view them later"}
+              {activeTab === "tagged" && "Posts you're tagged in will appear here"}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Profile;
