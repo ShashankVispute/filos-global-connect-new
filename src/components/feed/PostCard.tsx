@@ -36,52 +36,55 @@ const PostCard = ({ post }: PostCardProps) => {
   };
 
   return (
-    <article className="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-4">
+    <article className="bg-card rounded-2xl shadow-soft border border-border/50 overflow-hidden mb-6 hover-lift animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-3">
-          <img
-            src={post.author.avatar}
-            alt={post.author.username}
-            className="w-10 h-10 rounded-full border-2 border-gradient-primary"
-          />
+          <div className="relative group">
+            <img
+              src={post.author.avatar}
+              alt={post.author.username}
+              className="w-11 h-11 rounded-full border-2 border-primary/20 object-cover transition-all duration-300 group-hover:border-primary/50"
+            />
+            <div className="absolute inset-0 rounded-full bg-gradient-primary opacity-0 group-hover:opacity-10 transition-opacity duration-300"></div>
+          </div>
           <div>
-            <div className="flex items-center gap-1">
-              <h3 className="font-semibold text-sm text-foreground">
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-foreground hover:text-primary transition-colors cursor-pointer">
                 {post.author.username}
               </h3>
               {post.author.verified && (
-                <div className="w-4 h-4 bg-gradient-primary rounded-full flex items-center justify-center">
-                  <span className="text-xs text-primary-foreground">✓</span>
+                <div className="w-4 h-4 bg-gradient-primary rounded-full flex items-center justify-center shadow-glow animate-pulse-glow">
+                  <span className="text-xs text-primary-foreground font-bold">✓</span>
                 </div>
               )}
             </div>
             {post.content.location && (
-              <p className="text-xs text-muted-foreground">{post.content.location}</p>
+              <p className="text-xs text-muted-foreground hover:text-foreground transition-colors">{post.content.location}</p>
             )}
           </div>
         </div>
-        <button className="p-2 hover:bg-muted rounded-full transition-colors">
-          <MoreHorizontal size={16} className="text-muted-foreground" />
+        <button className="p-2 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group">
+          <MoreHorizontal size={16} className="text-muted-foreground group-hover:text-foreground transition-colors" />
         </button>
       </div>
 
       {/* Media */}
-      <div className="relative aspect-square bg-muted">
+      <div className="relative aspect-square bg-gradient-subtle overflow-hidden group">
         {post.content.type === 'video' && (
           <div className="absolute inset-0 flex items-center justify-center z-10">
-            <button className="w-16 h-16 bg-black/50 rounded-full flex items-center justify-center backdrop-blur-sm">
-              <Play size={24} className="text-white ml-1" fill="white" />
+            <button className="w-16 h-16 glass rounded-full flex items-center justify-center hover:scale-110 transition-transform duration-300 group">
+              <Play size={24} className="text-white ml-1 group-hover:scale-110 transition-transform" fill="white" />
             </button>
           </div>
         )}
         <img
           src={post.content.media[0]}
           alt="Post content"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {post.content.media.length > 1 && (
-          <div className="absolute top-3 right-3 bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
+          <div className="absolute top-3 right-3 glass text-white text-xs px-3 py-1.5 rounded-full font-medium">
             1/{post.content.media.length}
           </div>
         )}
@@ -90,27 +93,30 @@ const PostCard = ({ post }: PostCardProps) => {
       {/* Actions */}
       <div className="p-4">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <button
               onClick={handleLike}
               className={cn(
-                "transition-all duration-200 hover:scale-110",
-                isLiked && "text-red-500"
+                "p-1 rounded-lg transition-all duration-300 hover:scale-125 hover:bg-red-50",
+                isLiked && "text-red-500 animate-pulse-glow"
               )}
             >
               <Heart 
-                size={20} 
-                className={cn(isLiked && "fill-current")}
+                size={22} 
+                className={cn(
+                  "transition-all duration-300",
+                  isLiked && "fill-current scale-110"
+                )}
               />
             </button>
-            <button className="hover:text-primary transition-colors hover:scale-110 transition-transform duration-200">
-              <MessageCircle size={20} />
+            <button className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125">
+              <MessageCircle size={22} />
             </button>
-            <button className="hover:text-primary transition-colors hover:scale-110 transition-transform duration-200">
-              <Share size={20} />
+            <button className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125">
+              <Share size={22} />
             </button>
           </div>
-          <div className="text-xs text-muted-foreground">
+          <div className="text-xs text-muted-foreground font-medium">
             {post.timestamp}
           </div>
         </div>

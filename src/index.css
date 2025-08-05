@@ -2,73 +2,76 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Filos Design System - Indian Cultural DNA
+/* Filos Design System - Modern Minimalist
 All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    /* Base colors inspired by Indian culture */
-    --background: 0 0% 98%;
-    --foreground: 222 100% 4%;
+    /* Modern minimalist base colors */
+    --background: 0 0% 99%;
+    --foreground: 240 10% 3.9%;
 
-    /* Card and surface colors */
+    /* Clean surface colors */
     --card: 0 0% 100%;
-    --card-foreground: 222 100% 4%;
+    --card-foreground: 240 10% 3.9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 100% 4%;
+    --popover-foreground: 240 10% 3.9%;
 
-    /* Primary - Saffron inspired */
-    --primary: 25 95% 53%;
+    /* Primary - Modern accent */
+    --primary: 240 100% 50%;
     --primary-foreground: 0 0% 98%;
-    --primary-glow: 25 100% 65%;
+    --primary-glow: 240 100% 60%;
 
-    /* Secondary - Deep cultural blue */
-    --secondary: 235 84% 25%;
-    --secondary-foreground: 0 0% 98%;
+    /* Secondary - Subtle gray */
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
 
-    /* Muted tones */
-    --muted: 220 13% 91%;
-    --muted-foreground: 215 16% 47%;
+    /* Muted minimalist tones */
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 45%;
 
-    /* Accent - Vibrant purple */
-    --accent: 280 100% 45%;
+    /* Accent - Clean cyan */
+    --accent: 200 100% 50%;
     --accent-foreground: 0 0% 98%;
 
-    /* Cultural gold */
-    --gold: 45 100% 51%;
-    --gold-foreground: 222 100% 4%;
+    /* Modern gold */
+    --gold: 48 96% 53%;
+    --gold-foreground: 240 10% 3.9%;
 
     /* Status colors */
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
     
-    --success: 120 100% 25%;
+    --success: 142 76% 36%;
     --success-foreground: 0 0% 98%;
 
-    /* Border and input */
-    --border: 220 13% 88%;
-    --input: 220 13% 91%;
-    --ring: 25 95% 53%;
+    /* Clean borders and inputs */
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 240 100% 50%;
 
     /* Design tokens */
-    --radius: 1rem;
+    --radius: 0.75rem;
 
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
-    --gradient-cultural: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
-    --gradient-sunset: linear-gradient(180deg, hsl(25 100% 75%), hsl(45 100% 60%));
-    --gradient-royal: linear-gradient(135deg, hsl(var(--secondary)), hsl(280 100% 35%));
+    /* Modern gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(240 100% 50%), hsl(240 100% 60%));
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.05));
+    --gradient-subtle: linear-gradient(180deg, hsl(240 4.8% 95.9%), hsl(240 5.9% 90%));
+    --gradient-accent: linear-gradient(135deg, hsl(240 100% 50%), hsl(200 100% 50%));
 
-    /* Shadows with cultural touch */
-    --shadow-cultural: 0 10px 40px -10px hsl(var(--primary) / 0.3);
-    --shadow-elevated: 0 20px 60px -10px hsl(var(--primary) / 0.2);
-    --shadow-glow: 0 0 40px hsl(var(--primary-glow) / 0.4);
+    /* Modern shadows */
+    --shadow-soft: 0 2px 8px -2px hsl(240 10% 3.9% / 0.1);
+    --shadow-medium: 0 8px 24px -4px hsl(240 10% 3.9% / 0.12);
+    --shadow-large: 0 20px 40px -8px hsl(240 10% 3.9% / 0.15);
+    --shadow-glow: 0 0 24px hsl(240 100% 50% / 0.3);
 
-    /* Animations */
+    /* Smooth animations */
+    --transition-fast: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    --transition-spring: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 
     --sidebar-background: 0 0% 98%;
 
@@ -133,5 +136,81 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer utilities {
+  /* Glass morphism effects */
+  .glass {
+    backdrop-filter: blur(16px) saturate(180%);
+    background-color: hsl(0 0% 100% / 0.75);
+    border: 1px solid hsl(0 0% 100% / 0.125);
+  }
+
+  .glass-dark {
+    backdrop-filter: blur(16px) saturate(180%);
+    background-color: hsl(240 10% 3.9% / 0.75);
+    border: 1px solid hsl(240 10% 3.9% / 0.125);
+  }
+
+  /* Modern hover effects */
+  .hover-lift {
+    @apply transition-all duration-300 ease-smooth;
+  }
+  
+  .hover-lift:hover {
+    @apply -translate-y-1 shadow-medium;
+  }
+
+  .hover-glow {
+    @apply transition-all duration-300 ease-smooth;
+  }
+  
+  .hover-glow:hover {
+    @apply shadow-glow;
+  }
+
+  /* Modern button styles */
+  .btn-modern {
+    @apply relative overflow-hidden bg-primary text-primary-foreground px-6 py-3 rounded-lg font-medium;
+    @apply transition-all duration-300 ease-smooth;
+    @apply hover:shadow-medium hover:-translate-y-0.5;
+  }
+
+  .btn-modern::before {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent;
+    @apply -translate-x-full skew-x-12 transition-transform duration-700;
+  }
+
+  .btn-modern:hover::before {
+    @apply translate-x-full;
+  }
+
+  /* Scroll behavior */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Loading states */
+  .loading-shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--muted) / 0.5) 50%, hsl(var(--muted)) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
   }
 }
