@@ -1,6 +1,7 @@
-import { useState, useRef } from "react";
-import { Camera, Upload, X, Check, Hash, AtSign, MapPin, Clock } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Camera, Upload, X, Check, Hash, AtSign, MapPin, Clock, Heart, MessageCircle, Laugh, ThumbsUp, Star } from "lucide-react";
 import Header from "@/components/layout/Header";
+import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
 
 interface Snap {
@@ -11,9 +12,17 @@ interface Snap {
   mentions: string[];
   location?: string;
   timestamp: string;
+  expiresAt: string;
+  isExpired: boolean;
+  reactions: {
+    total: number;
+    userReaction?: string;
+    breakdown: { [key: string]: number };
+  };
   author: {
     username: string;
     avatar: string;
+    snapScore: number;
   };
 }
 
@@ -26,9 +35,17 @@ const mockSnaps: Snap[] = [
     mentions: ["@chai_lover"],
     location: "Delhi, India",
     timestamp: "2m",
+    expiresAt: "22h",
+    isExpired: false,
+    reactions: {
+      total: 15,
+      userReaction: "❤️",
+      breakdown: { "❤️": 8, "😂": 4, "👍": 2, "⭐": 1 }
+    },
     author: {
       username: "priya_delhi",
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b5cc?w=150&h=150&fit=crop&crop=face"
+      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b5cc?w=150&h=150&fit=crop&crop=face",
+      snapScore: 2750
     }
   },
   {
@@ -39,14 +56,29 @@ const mockSnaps: Snap[] = [
     mentions: [],
     location: "Mumbai, India",
     timestamp: "15m",
+    expiresAt: "21h",
+    isExpired: false,
+    reactions: {
+      total: 23,
+      breakdown: { "❤️": 12, "😂": 6, "👍": 3, "⭐": 2 }
+    },
     author: {
       username: "artist_kay",
-      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face"
+      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
+      snapScore: 1890
     }
   }
 ];
 
+// Mock user data
+const mockUser = {
+  snapScore: 2750,
+  totalSnaps: 45,
+  streakDays: 7
+};
+
 const Snap = () => {
+  const [activeTab, setActiveTab] = useState<"create" | "feed">("feed");
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [caption, setCaption] = useState("");
   const [tags, setTags] = useState<string[]>([]);
@@ -54,6 +86,8 @@ const Snap = () => {
   const [currentTag, setCurrentTag] = useState("");
   const [currentMention, setCurrentMention] = useState("");
   const [showCamera, setShowCamera] = useState(false);
+  const [snapScore, setSnapScore] = useState(mockUser.snapScore);
+  const [snaps, setSnaps] = useState(mockSnaps);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -134,19 +168,76 @@ const Snap = () => {
   const shareSnap = () => {
     if (!selectedImage || !caption.trim()) return;
     
-    // Here you would typically upload the snap to your backend
-    console.log('Sharing snap:', {
+    const newSnap: Snap = {
+      id: `snap_${Date.now()}`,
       image: selectedImage,
       caption,
       tags,
-      mentions
-    });
+      mentions,
+      location: "Your Location",
+      timestamp: "now",
+      expiresAt: "24h",
+      isExpired: false,
+      reactions: { total: 0, breakdown: {} },
+      author: {
+        username: "priya_delhi",
+        avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b5cc?w=150&h=150&fit=crop&crop=face",
+        snapScore: snapScore + 10
+      }
+    };
+    
+    setSnaps([newSnap, ...snaps]);
+    setSnapScore(prev => prev + 10);
     
     // Reset form
     setSelectedImage("");
     setCaption("");
     setTags([]);
     setMentions([]);
+    setActiveTab("feed");
+  };
+
+  const addReaction = (snapId: string, emoji: string) => {
+    setSnaps(snaps.map(snap => {
+      if (snap.id === snapId) {
+        const newBreakdown = { ...snap.reactions.breakdown };
+        const hadReaction = snap.reactions.userReaction;
+        
+        // Remove previous reaction
+        if (hadReaction && newBreakdown[hadReaction]) {
+          newBreakdown[hadReaction]--;
+          if (newBreakdown[hadReaction] === 0) {
+            delete newBreakdown[hadReaction];
+          }
+        }
+        
+        // Add new reaction
+        if (!hadReaction || hadReaction !== emoji) {
+          newBreakdown[emoji] = (newBreakdown[emoji] || 0) + 1;
+          setSnapScore(prev => prev + 1);
+          
+          return {
+            ...snap,
+            reactions: {
+              total: Object.values(newBreakdown).reduce((a, b) => a + b, 0),
+              userReaction: emoji,
+              breakdown: newBreakdown
+            }
+          };
+        } else {
+          // Remove reaction if clicking same emoji
+          return {
+            ...snap,
+            reactions: {
+              total: Object.values(newBreakdown).reduce((a, b) => a + b, 0),
+              userReaction: undefined,
+              breakdown: newBreakdown
+            }
+          };
+        }
+      }
+      return snap;
+    }));
   };
 
   if (showCamera) {
@@ -185,10 +276,140 @@ const Snap = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header title="Click (Snap)" showNotifications={false} showMessages={false} showGlobal={false} />
+      <Header title="Snap" showNotifications={false} showMessages={false} showGlobal={false} />
+      
+      {/* Snap Score Header */}
+      <div className="glass border-b border-border/20 animate-slide-up">
+        <div className="px-4 py-3 max-w-md mx-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-primary rounded-full flex items-center justify-center">
+                <Star size={20} className="text-primary-foreground" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-foreground">Snap Score</div>
+                <div className="text-lg font-bold text-primary">{snapScore.toLocaleString()}</div>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-xs text-muted-foreground">Streak</div>
+              <div className="text-sm font-semibold text-foreground">{mockUser.streakDays} days 🔥</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tab Navigation */}
+      <div className="flex border-b border-border bg-card">
+        <button
+          onClick={() => setActiveTab("feed")}
+          className={cn(
+            "flex-1 py-3 text-sm font-medium border-b-2 transition-colors",
+            activeTab === "feed" 
+              ? "border-primary text-primary" 
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          )}
+        >
+          Snap Feed
+        </button>
+        <button
+          onClick={() => setActiveTab("create")}
+          className={cn(
+            "flex-1 py-3 text-sm font-medium border-b-2 transition-colors",
+            activeTab === "create" 
+              ? "border-primary text-primary" 
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          )}
+        >
+          Create Snap
+        </button>
+      </div>
       
       <div className="px-4 py-6 pb-20 max-w-md mx-auto">
-        {!selectedImage ? (
+        {activeTab === "feed" ? (
+          /* Snap Feed */
+          <div className="space-y-4">
+            {snaps.filter(snap => !snap.isExpired).map((snap) => (
+              <div
+                key={snap.id}
+                className="glass border border-border/20 rounded-2xl overflow-hidden hover-lift"
+              >
+                {/* Snap Header */}
+                <div className="flex items-center justify-between p-3">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={snap.author.avatar}
+                      alt={snap.author.username}
+                      className="w-8 h-8 rounded-full"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-foreground">@{snap.author.username}</div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>{snap.timestamp}</span>
+                        <span>•</span>
+                        <span>Expires in {snap.expiresAt}</span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <Star size={10} className="text-gold" />
+                          {snap.author.snapScore}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Snap Image */}
+                <div className="relative aspect-square">
+                  <img
+                    src={snap.image}
+                    alt="Snap"
+                    className="w-full h-full object-cover"
+                  />
+                  
+                  {/* Expiry Timer Overlay */}
+                  <div className="absolute top-2 right-2 glass text-white text-xs px-2 py-1 rounded-full">
+                    ⏰ {snap.expiresAt}
+                  </div>
+                </div>
+
+                {/* Snap Content */}
+                <div className="p-3">
+                  <p className="text-sm text-foreground mb-2">{snap.caption}</p>
+                  
+                  {(snap.tags.length > 0 || snap.mentions.length > 0) && (
+                    <Tags 
+                      tags={snap.tags}
+                      mentions={snap.mentions}
+                      className="mb-3"
+                    />
+                  )}
+
+                  {/* Reaction Bar */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1">
+                      {["❤️", "😂", "👍", "⭐"].map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => addReaction(snap.id, emoji)}
+                          className={cn(
+                            "text-lg p-1 rounded-lg transition-all duration-300 hover:scale-125",
+                            snap.reactions.userReaction === emoji && "bg-primary/20 scale-110"
+                          )}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                    
+                    <div className="text-xs text-muted-foreground">
+                      {snap.reactions.total > 0 && `${snap.reactions.total} reactions`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : activeTab === "create" && !selectedImage ? (
           <>
             {/* Capture Options */}
             <div className="mb-8">
@@ -262,7 +483,7 @@ const Snap = () => {
               </div>
             </div>
           </>
-        ) : (
+        ) : activeTab === "create" && selectedImage ? (
           <>
             {/* Preview & Edit */}
             <div className="mb-6">
@@ -391,7 +612,7 @@ const Snap = () => {
               Share Snap
             </button>
           </>
-        )}
+        ) : null}
       </div>
     </div>
   );

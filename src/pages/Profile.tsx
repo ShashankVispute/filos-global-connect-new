@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Settings, Grid, Heart, Bookmark, Users } from "lucide-react";
+import { Settings, Grid, Heart, Bookmark, Users, Star, Zap } from "lucide-react";
 import Header from "@/components/layout/Header";
 import UserStats from "@/components/profile/UserStats";
 import { mockUser } from "@/data/mockData";
@@ -72,6 +72,30 @@ const Profile = () => {
             <button className="flex-1 py-2 bg-muted text-muted-foreground rounded-lg font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
               Creator Tools
             </button>
+          </div>
+        </div>
+        
+        {/* Snap Score Section */}
+        <div className="px-4 py-4 border-t border-border">
+          <div className="glass p-4 rounded-2xl border border-border/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gradient-primary rounded-full flex items-center justify-center">
+                  <Star size={20} className="text-primary-foreground" />
+                </div>
+                <div>
+                  <div className="text-sm font-medium text-muted-foreground">Snap Score</div>
+                  <div className="text-2xl font-bold text-primary">2,750</div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center gap-1 text-gold mb-1">
+                  <Zap size={14} />
+                  <span className="text-sm font-semibold">7 day streak</span>
+                </div>
+                <div className="text-xs text-muted-foreground">45 total snaps</div>
+              </div>
+            </div>
           </div>
         </div>
 

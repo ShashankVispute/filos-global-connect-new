@@ -2,8 +2,8 @@ import { useState } from "react";
 import MobileNavigation from "@/components/layout/MobileNavigation";
 import Home from "./Home";
 import Reels from "./Reels";
+import Thoughts from "./Thoughts";
 import Snap from "./Snap";
-import Explore from "./Explore";
 import Profile from "./Profile";
 
 const Index = () => {
@@ -15,10 +15,10 @@ const Index = () => {
         return <Home />;
       case "reels":
         return <Reels />;
+      case "thoughts":
+        return <Thoughts />;
       case "snap":
         return <Snap />;
-      case "explore":
-        return <Explore />;
       case "profile":
         return <Profile />;
       default:

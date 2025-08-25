@@ -1,4 +1,4 @@
-import { Home, Film, Camera, Search, User } from "lucide-react";
+import { Home, Film, Camera, Search, User, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MobileNavigationProps {
@@ -10,8 +10,8 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
   const navItems = [
     { id: 'home', icon: Home, label: 'Home' },
     { id: 'reels', icon: Film, label: 'Reels' },
+    { id: 'thoughts', icon: MessageSquare, label: 'Thoughts' },
     { id: 'snap', icon: Camera, label: 'Snap' },
-    { id: 'explore', icon: Search, label: 'Explore' },
     { id: 'profile', icon: User, label: 'Profile' },
   ];
 
