@@ -1,6 +1,18 @@
 import { Heart, MessageCircle, Share, MoreHorizontal, Play } from "lucide-react";
 import { useState } from "react";
+import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
+
+// Helper functions to extract tags and mentions from caption
+const extractTags = (caption: string): string[] => {
+  const tagRegex = /#\w+/g;
+  return caption.match(tagRegex) || [];
+};
+
+const extractMentions = (caption: string): string[] => {
+  const mentionRegex = /@\w+/g;
+  return caption.match(mentionRegex) || [];
+};
 
 interface PostCardProps {
   post: {
@@ -127,10 +139,19 @@ const PostCard = ({ post }: PostCardProps) => {
         </div>
 
         {/* Caption */}
-        <div className="text-sm">
+        <div className="text-sm mb-3">
           <span className="font-semibold text-foreground mr-2">{post.author.username}</span>
           <span className="text-foreground">{post.content.caption}</span>
         </div>
+        
+        {/* Tags */}
+        <Tags 
+          tags={extractTags(post.content.caption)}
+          mentions={extractMentions(post.content.caption)}
+          className="mb-2"
+          onTagClick={(tag) => console.log('Tag clicked:', tag)}
+          onMentionClick={(mention) => console.log('Mention clicked:', mention)}
+        />
 
         {/* Comments Preview */}
         {post.engagement.comments > 0 && (

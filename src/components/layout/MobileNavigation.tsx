@@ -1,4 +1,4 @@
-import { Home, Search, Plus, Heart, User } from "lucide-react";
+import { Home, Film, Camera, Search, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MobileNavigationProps {
@@ -9,9 +9,9 @@ interface MobileNavigationProps {
 const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => {
   const navItems = [
     { id: 'home', icon: Home, label: 'Home' },
+    { id: 'reels', icon: Film, label: 'Reels' },
+    { id: 'snap', icon: Camera, label: 'Snap' },
     { id: 'explore', icon: Search, label: 'Explore' },
-    { id: 'create', icon: Plus, label: 'Create' },
-    { id: 'activity', icon: Heart, label: 'Activity' },
     { id: 'profile', icon: User, label: 'Profile' },
   ];
 
@@ -21,7 +21,7 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
-          const isCreate = item.id === 'create';
+          const isSnap = item.id === 'snap';
           
           return (
             <button
@@ -30,25 +30,25 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
               className={cn(
                 "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300",
                 "min-w-[48px] min-h-[48px] group",
-                isCreate && "bg-gradient-primary text-primary-foreground shadow-glow scale-110 hover:scale-115 btn-modern",
-                !isCreate && isActive && "text-primary bg-primary/10 scale-105",
-                !isCreate && !isActive && "text-muted-foreground hover:text-primary hover:bg-secondary/50 hover-lift"
+                isSnap && "bg-gradient-primary text-primary-foreground shadow-glow scale-110 hover:scale-115 btn-modern",
+                !isSnap && isActive && "text-primary bg-primary/10 scale-105",
+                !isSnap && !isActive && "text-muted-foreground hover:text-primary hover:bg-secondary/50 hover-lift"
               )}
               aria-label={item.label}
             >
               <Icon 
-                size={isCreate ? 22 : 18} 
+                size={isSnap ? 22 : 18} 
                 className={cn(
                   "transition-all duration-300",
-                  isActive && !isCreate && "scale-110",
-                  isCreate && "group-hover:rotate-90",
-                  !isCreate && "group-hover:scale-110"
+                  isActive && !isSnap && "scale-110",
+                  isSnap && "group-hover:rotate-12",
+                  !isSnap && "group-hover:scale-110"
                 )}
               />
               <span className={cn(
                 "text-xs mt-1 font-medium transition-all duration-300",
-                isCreate && "sr-only",
-                isActive && !isCreate && "text-primary font-semibold"
+                isSnap && "sr-only",
+                isActive && !isSnap && "text-primary font-semibold"
               )}>
                 {item.label}
               </span>

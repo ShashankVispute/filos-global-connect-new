@@ -62,7 +62,7 @@ export const mockPosts = [
     content: {
       type: "image" as const,
       media: ["https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=400&h=400&fit=crop"],
-      caption: "Golden hour at the Taj Mahal 🕌✨ India's eternal beauty never fails to amaze! #TajMahal #India #GoldenHour",
+      caption: "Golden hour at the Taj Mahal 🕌✨ India's eternal beauty never fails to amaze! #TajMahal #India #GoldenHour @travel_official",
       location: "Agra, Uttar Pradesh"
     },
     engagement: {
@@ -86,7 +86,7 @@ export const mockPosts = [
         "https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=400&fit=crop",
         "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=400&fit=crop"
       ],
-      caption: "Made authentic Rajasthani thali today! 🍛 Recipe in my bio. Which dish should I try next? Drop suggestions! 👇",
+      caption: "Made authentic Rajasthani thali today! 🍛 Recipe in my bio. Which dish should I try next? Drop suggestions! 👇 #Rajasthani #Food #Homemade @foodie_friends",
       location: "Jaipur, Rajasthan"
     },
     engagement: {
@@ -107,7 +107,7 @@ export const mockPosts = [
     content: {
       type: "video" as const,
       media: ["https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=400&fit=crop"],
-      caption: "New fusion track mixing classical sitar with modern beats 🎵 What do you think? Full version releasing tomorrow! #MusicProducer #Fusion",
+      caption: "New fusion track mixing classical sitar with modern beats 🎵 What do you think? Full version releasing tomorrow! #MusicProducer #Fusion #IndianClassical @music_lovers",
       location: "Mumbai, Maharashtra"
     },
     engagement: {
@@ -128,7 +128,7 @@ export const mockPosts = [
     content: {
       type: "image" as const,
       media: ["https://images.unsplash.com/photo-1578321272176-b7bbc0679853?w=400&h=400&fit=crop"],
-      caption: "Completed this mandala art piece after 3 days of meditation and focus 🎨🧘‍♀️ Art heals the soul #MandalaArt #Meditation #IndianArt",
+      caption: "Completed this mandala art piece after 3 days of meditation and focus 🎨🧘‍♀️ Art heals the soul #MandalaArt #Meditation #IndianArt @art_community",
       location: "Rishikesh, Uttarakhand"
     },
     engagement: {
