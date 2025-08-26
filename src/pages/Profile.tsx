@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Settings, Grid, Heart, Bookmark, Users, Star, Zap } from "lucide-react";
 import Header from "@/components/layout/Header";
 import UserStats from "@/components/profile/UserStats";
-import { mockUser } from "@/data/mockData";
+import { useAppState } from "@/hooks/useAppState";
 
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("posts");
+  const { user } = useAppState();
 
   const tabs = [
     { id: "posts", icon: Grid, label: "Posts" },
@@ -29,7 +30,7 @@ const Profile = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header 
-        title={mockUser.username} 
+        title={user.username} 
         showNotifications={false} 
         showMessages={false}
         showGlobal={false}
@@ -40,21 +41,21 @@ const Profile = () => {
         <div className="px-4 py-6">
           <div className="flex items-center gap-4 mb-4">
             <img
-              src={mockUser.avatar}
-              alt={mockUser.username}
+              src={user.avatar}
+              alt={user.username}
               className="w-20 h-20 rounded-full border-4 border-gradient-primary"
             />
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-xl font-bold text-foreground">{mockUser.displayName}</h1>
-                {mockUser.verified && (
+                <h1 className="text-xl font-bold text-foreground">{user.displayName}</h1>
+                {user.verified && (
                   <div className="w-5 h-5 bg-gradient-primary rounded-full flex items-center justify-center">
                     <span className="text-xs text-primary-foreground">✓</span>
                   </div>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground">@{mockUser.username}</p>
-              <p className="text-sm text-muted-foreground">{mockUser.location}</p>
+              <p className="text-sm text-muted-foreground">@{user.username}</p>
+              <p className="text-sm text-muted-foreground">{user.location}</p>
             </div>
             <button className="p-2 hover:bg-muted rounded-full transition-colors">
               <Settings size={20} className="text-muted-foreground" />
@@ -62,7 +63,7 @@ const Profile = () => {
           </div>
 
           {/* Bio */}
-          <p className="text-sm text-foreground mb-4">{mockUser.bio}</p>
+          <p className="text-sm text-foreground mb-4">{user.bio}</p>
 
           {/* Action Buttons */}
           <div className="flex gap-2 mb-4">
@@ -85,7 +86,7 @@ const Profile = () => {
                 </div>
                 <div>
                   <div className="text-sm font-medium text-muted-foreground">Snap Score</div>
-                  <div className="text-2xl font-bold text-primary">2,750</div>
+                  <div className="text-2xl font-bold text-primary">{user.snapScore?.toLocaleString() || '0'}</div>
                 </div>
               </div>
               <div className="text-right">
@@ -100,7 +101,7 @@ const Profile = () => {
         </div>
 
         {/* Stats */}
-        <UserStats stats={mockUser.stats} className="px-4 border-t border-b border-border" />
+        <UserStats stats={user.stats} className="px-4 border-t border-b border-border" />
 
         {/* Tabs */}
         <div className="flex border-b border-border">

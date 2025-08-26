@@ -5,7 +5,6 @@ interface UserStatsProps {
     posts: number;
     followers: number;
     following: number;
-    coins?: number;
   };
   className?: string;
 }
@@ -43,16 +42,6 @@ const UserStats = ({ stats, className }: UserStatsProps) => {
         </div>
         <div className="text-xs text-muted-foreground">Following</div>
       </div>
-      
-      {stats.coins !== undefined && (
-        <div className="text-center">
-          <div className="text-lg font-bold text-gold flex items-center justify-center gap-1">
-            <span>💰</span>
-            {formatNumber(stats.coins)}
-          </div>
-          <div className="text-xs text-muted-foreground">Filos Coins</div>
-        </div>
-      )}
     </div>
   );
 };

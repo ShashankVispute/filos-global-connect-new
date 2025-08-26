@@ -10,8 +10,7 @@ export const mockUser = {
   stats: {
     posts: 127,
     followers: 15400,
-    following: 890,
-    coins: 2750
+    following: 890
   },
   location: "Delhi, India"
 };

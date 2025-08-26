@@ -2,10 +2,12 @@ import { useState } from "react";
 import Header from "@/components/layout/Header";
 import StoryCircle from "@/components/common/StoryCircle";
 import PostCard from "@/components/feed/PostCard";
-import { mockStories, mockPosts } from "@/data/mockData";
+import { mockStories } from "@/data/mockData";
+import { useAppState } from "@/hooks/useAppState";
 
 const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
+  const { posts } = useAppState();
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -41,7 +43,7 @@ const Home = () => {
         )}
         
         <div className="space-y-2">
-          {mockPosts.map((post, index) => (
+          {posts.map((post, index) => (
             <div 
               key={post.id}
               className="animate-fade-in"

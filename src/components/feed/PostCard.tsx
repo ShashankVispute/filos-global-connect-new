@@ -1,7 +1,8 @@
 import { Heart, MessageCircle, Share, MoreHorizontal, Play } from "lucide-react";
-import { useState } from "react";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
+import { useAppState } from "@/hooks/useAppState";
+import { toast } from "sonner";
 
 // Helper functions to extract tags and mentions from caption
 const extractTags = (caption: string): string[] => {
@@ -39,12 +40,21 @@ interface PostCardProps {
 }
 
 const PostCard = ({ post }: PostCardProps) => {
-  const [isLiked, setIsLiked] = useState(post.engagement.isLiked);
-  const [likesCount, setLikesCount] = useState(post.engagement.likes);
+  const { updatePostLike, updatePostComment, updatePostShare } = useAppState();
 
   const handleLike = () => {
-    setIsLiked(!isLiked);
-    setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
+    updatePostLike(post.id);
+    toast.success(post.engagement.isLiked ? "Unliked post" : "Liked post!");
+  };
+
+  const handleComment = () => {
+    updatePostComment(post.id);
+    toast.success("Comment added!");
+  };
+
+  const handleShare = () => {
+    updatePostShare(post.id);
+    toast.success("Post shared!");
   };
 
   return (
@@ -110,21 +120,27 @@ const PostCard = ({ post }: PostCardProps) => {
               onClick={handleLike}
               className={cn(
                 "p-1 rounded-lg transition-all duration-300 hover:scale-125 hover:bg-red-50",
-                isLiked && "text-red-500 animate-pulse-glow"
+                post.engagement.isLiked && "text-red-500 animate-pulse-glow"
               )}
             >
               <Heart 
                 size={22} 
                 className={cn(
                   "transition-all duration-300",
-                  isLiked && "fill-current scale-110"
+                  post.engagement.isLiked && "fill-current scale-110"
                 )}
               />
             </button>
-            <button className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125">
+            <button 
+              onClick={handleComment}
+              className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125"
+            >
               <MessageCircle size={22} />
             </button>
-            <button className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125">
+            <button 
+              onClick={handleShare}
+              className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125"
+            >
               <Share size={22} />
             </button>
           </div>
@@ -135,7 +151,7 @@ const PostCard = ({ post }: PostCardProps) => {
 
         {/* Engagement Stats */}
         <div className="text-sm font-semibold text-foreground mb-2">
-          {likesCount.toLocaleString()} likes
+          {post.engagement.likes.toLocaleString()} likes
         </div>
 
         {/* Caption */}
