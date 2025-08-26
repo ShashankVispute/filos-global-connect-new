@@ -6,7 +6,7 @@ import { useAppState } from "@/hooks/useAppState";
 
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("posts");
-  const { user } = useAppState();
+  const { user, likedPosts, savedPosts, taggedPosts } = useAppState();
 
   const tabs = [
     { id: "posts", icon: Grid, label: "Posts" },
@@ -127,39 +127,96 @@ const Profile = () => {
         </div>
 
         {/* Content Grid */}
-        <div className="grid grid-cols-3 gap-1 p-1">
-          {userPosts.map((imageUrl, index) => (
-            <div key={index} className="aspect-square relative overflow-hidden">
-              <img
-                src={imageUrl}
-                alt={`Post ${index + 1}`}
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
-            </div>
-          ))}
-        </div>
+        {activeTab === "posts" && (
+          <div className="grid grid-cols-3 gap-1 p-1">
+            {userPosts.map((imageUrl, index) => (
+              <div key={index} className="aspect-square relative overflow-hidden">
+                <img
+                  src={imageUrl}
+                  alt={`Post ${index + 1}`}
+                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
+              </div>
+            ))}
+          </div>
+        )}
 
-        {/* Empty State for other tabs */}
-        {activeTab !== "posts" && (
-          <div className="flex flex-col items-center justify-center py-16 px-4">
-            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-              {(() => {
-                const tab = tabs.find(tab => tab.id === activeTab);
-                const Icon = tab?.icon;
-                return Icon ? <Icon size={24} className="text-muted-foreground" /> : null;
-              })()}
-            </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">
-              {activeTab === "liked" && "No liked posts yet"}
-              {activeTab === "saved" && "No saved posts yet"}
-              {activeTab === "tagged" && "No tagged posts yet"}
-            </h3>
-            <p className="text-sm text-muted-foreground text-center">
-              {activeTab === "liked" && "Posts you like will appear here"}
-              {activeTab === "saved" && "Save posts to view them later"}
-              {activeTab === "tagged" && "Posts you're tagged in will appear here"}
-            </p>
+        {/* Liked Posts */}
+        {activeTab === "liked" && (
+          <div className="grid grid-cols-3 gap-1 p-1">
+            {likedPosts.length > 0 ? (
+              likedPosts.map((post, index) => (
+                <div key={post.id} className="aspect-square relative overflow-hidden">
+                  <img
+                    src={post.content.media[0]}
+                    alt={`Liked post ${index + 1}`}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-3 flex flex-col items-center justify-center py-16 px-4">
+                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                  <Heart size={24} className="text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">No liked posts yet</h3>
+                <p className="text-sm text-muted-foreground text-center">Posts you like will appear here</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Saved Posts */}
+        {activeTab === "saved" && (
+          <div className="grid grid-cols-3 gap-1 p-1">
+            {savedPosts.length > 0 ? (
+              savedPosts.map((post, index) => (
+                <div key={post.id} className="aspect-square relative overflow-hidden">
+                  <img
+                    src={post.content.media[0]}
+                    alt={`Saved post ${index + 1}`}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-3 flex flex-col items-center justify-center py-16 px-4">
+                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                  <Bookmark size={24} className="text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">No saved posts yet</h3>
+                <p className="text-sm text-muted-foreground text-center">Save posts to view them later</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tagged Posts */}
+        {activeTab === "tagged" && (
+          <div className="grid grid-cols-3 gap-1 p-1">
+            {taggedPosts.length > 0 ? (
+              taggedPosts.map((post, index) => (
+                <div key={post.id} className="aspect-square relative overflow-hidden">
+                  <img
+                    src={post.content.media[0]}
+                    alt={`Tagged post ${index + 1}`}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-3 flex flex-col items-center justify-center py-16 px-4">
+                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                  <Users size={24} className="text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-2">No tagged posts yet</h3>
+                <p className="text-sm text-muted-foreground text-center">Posts you're tagged in will appear here</p>
+              </div>
+            )}
           </div>
         )}
       </div>

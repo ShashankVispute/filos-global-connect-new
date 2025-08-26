@@ -1,5 +1,8 @@
 import { Plus } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+import StoryModal from "@/components/home/StoryModal";
+import { toast } from "sonner";
 
 interface StoryCircleProps {
   story?: {
@@ -15,26 +18,47 @@ interface StoryCircleProps {
 }
 
 const StoryCircle = ({ story, isAddStory = false, className }: StoryCircleProps) => {
+  const [storyModalOpen, setStoryModalOpen] = useState(false);
+
+  const handleAddStory = () => {
+    setStoryModalOpen(true);
+  };
+
+  const handleViewStory = () => {
+    if (story) {
+      toast.success(`Viewing ${story.user.username}'s story!`);
+    }
+  };
+
   if (isAddStory) {
     return (
-      <div className={cn("flex flex-col items-center gap-2 cursor-pointer group", className)}>
-        <div className="relative">
-          <div className="w-16 h-16 rounded-full bg-gradient-primary flex items-center justify-center shadow-soft hover-lift transition-all duration-300 group-hover:shadow-glow">
-            <Plus size={20} className="text-primary-foreground group-hover:scale-110 transition-transform duration-300" />
+      <>
+        <div 
+          onClick={handleAddStory}
+          className={cn("flex flex-col items-center gap-2 cursor-pointer group", className)}
+        >
+          <div className="relative">
+            <div className="w-16 h-16 rounded-full bg-gradient-primary flex items-center justify-center shadow-soft hover-lift transition-all duration-300 group-hover:shadow-glow">
+              <Plus size={20} className="text-primary-foreground group-hover:scale-110 transition-transform duration-300" />
+            </div>
+            <div className="absolute inset-0 rounded-full bg-gradient-primary opacity-0 group-hover:opacity-20 blur-md transition-opacity duration-300"></div>
           </div>
-          <div className="absolute inset-0 rounded-full bg-gradient-primary opacity-0 group-hover:opacity-20 blur-md transition-opacity duration-300"></div>
+          <span className="text-xs text-muted-foreground text-center max-w-[64px] truncate group-hover:text-foreground transition-colors font-medium">
+            Your Story
+          </span>
         </div>
-        <span className="text-xs text-muted-foreground text-center max-w-[64px] truncate group-hover:text-foreground transition-colors font-medium">
-          Your Story
-        </span>
-      </div>
+        <StoryModal open={storyModalOpen} onOpenChange={setStoryModalOpen} />
+      </>
     );
   }
 
   if (!story) return null;
 
   return (
-    <div className={cn("flex flex-col items-center gap-2 cursor-pointer group", className)}>
+    <div 
+      onClick={handleViewStory}
+      className={cn("flex flex-col items-center gap-2 cursor-pointer group", className)}
+    >
       <div className="relative">
         <div className={cn(
           "w-16 h-16 rounded-full p-[2px] transition-all duration-300 hover-lift",

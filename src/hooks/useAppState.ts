@@ -47,6 +47,11 @@ export interface AppState {
   updatePostShare: (postId: string) => void;
   updateSnapScore: (points: number) => void;
   followUser: (userId: string) => void;
+  loadMorePosts: () => void;
+  likedPosts: Post[];
+  savedPosts: Post[];
+  taggedPosts: Post[];
+  toggleSavePost: (postId: string) => void;
 }
 
 // Create context

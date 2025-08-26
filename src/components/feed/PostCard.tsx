@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, Share, MoreHorizontal, Play } from "lucide-react";
+import { Heart, MessageCircle, Share, MoreHorizontal, Play, Bookmark } from "lucide-react";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/hooks/useAppState";
@@ -40,7 +40,9 @@ interface PostCardProps {
 }
 
 const PostCard = ({ post }: PostCardProps) => {
-  const { updatePostLike, updatePostComment, updatePostShare } = useAppState();
+  const { updatePostLike, updatePostComment, updatePostShare, toggleSavePost, savedPosts } = useAppState();
+  
+  const isPostSaved = savedPosts.some(p => p.id === post.id);
 
   const handleLike = () => {
     updatePostLike(post.id);
@@ -55,6 +57,11 @@ const PostCard = ({ post }: PostCardProps) => {
   const handleShare = () => {
     updatePostShare(post.id);
     toast.success("Post shared!");
+  };
+
+  const handleSave = () => {
+    toggleSavePost(post.id);
+    toast.success(isPostSaved ? "Post unsaved!" : "Post saved!");
   };
 
   return (
@@ -144,6 +151,21 @@ const PostCard = ({ post }: PostCardProps) => {
               <Share size={22} />
             </button>
           </div>
+          <button 
+            onClick={handleSave}
+            className={cn(
+              "p-1 rounded-lg transition-all duration-300 hover:scale-125",
+              isPostSaved ? "text-primary" : "hover:text-primary hover:bg-primary/10"
+            )}
+          >
+            <Bookmark 
+              size={22} 
+              className={cn(
+                "transition-all duration-300",
+                isPostSaved && "fill-current"
+              )}
+            />
+          </button>
           <div className="text-xs text-muted-foreground font-medium">
             {post.timestamp}
           </div>

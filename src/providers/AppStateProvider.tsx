@@ -19,13 +19,16 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
   });
 
   const [posts, setPosts] = useState<Post[]>(mockPosts);
+  const [likedPosts, setLikedPosts] = useState<Post[]>([]);
+  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
+  const [taggedPosts, setTaggedPosts] = useState<Post[]>([]);
 
   const updatePostLike = useCallback((postId: string) => {
     setPosts(prevPosts => 
       prevPosts.map(post => {
         if (post.id === postId) {
           const isLiked = !post.engagement.isLiked;
-          return {
+          const updatedPost = {
             ...post,
             engagement: {
               ...post.engagement,
@@ -33,6 +36,15 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
               likes: isLiked ? post.engagement.likes + 1 : post.engagement.likes - 1
             }
           };
+          
+          // Update liked posts
+          if (isLiked) {
+            setLikedPosts(prev => [...prev, updatedPost]);
+          } else {
+            setLikedPosts(prev => prev.filter(p => p.id !== postId));
+          }
+          
+          return updatedPost;
         }
         return post;
       })
@@ -90,6 +102,29 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
     }));
   }, []);
 
+  const loadMorePosts = useCallback(() => {
+    // Simulate loading more posts
+    const newPosts = mockPosts.map(post => ({
+      ...post,
+      id: `${post.id}_${Date.now()}`,
+    }));
+    setPosts(prevPosts => [...prevPosts, ...newPosts]);
+  }, []);
+
+  const toggleSavePost = useCallback((postId: string) => {
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    setSavedPosts(prevSaved => {
+      const isAlreadySaved = prevSaved.some(p => p.id === postId);
+      if (isAlreadySaved) {
+        return prevSaved.filter(p => p.id !== postId);
+      } else {
+        return [...prevSaved, post];
+      }
+    });
+  }, [posts]);
+
   const value = {
     posts,
     user,
@@ -97,7 +132,12 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
     updatePostComment,
     updatePostShare,
     updateSnapScore,
-    followUser
+    followUser,
+    loadMorePosts,
+    likedPosts,
+    savedPosts,
+    taggedPosts,
+    toggleSavePost
   };
 
   return (

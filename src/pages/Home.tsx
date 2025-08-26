@@ -7,10 +7,11 @@ import { useAppState } from "@/hooks/useAppState";
 
 const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
-  const { posts } = useAppState();
+  const { posts, loadMorePosts } = useAppState();
 
   const handleRefresh = () => {
     setRefreshing(true);
+    loadMorePosts();
     setTimeout(() => setRefreshing(false), 1000);
   };
 
