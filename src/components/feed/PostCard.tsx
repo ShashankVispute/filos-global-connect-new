@@ -2,7 +2,6 @@ import { Heart, MessageCircle, Share, MoreHorizontal, Play, Bookmark } from "luc
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/hooks/useAppState";
-import { toast } from "sonner";
 
 // Helper functions to extract tags and mentions from caption
 const extractTags = (caption: string): string[] => {
@@ -46,22 +45,18 @@ const PostCard = ({ post }: PostCardProps) => {
 
   const handleLike = () => {
     updatePostLike(post.id);
-    toast.success(post.engagement.isLiked ? "Unliked post" : "Liked post!");
   };
 
   const handleComment = () => {
     updatePostComment(post.id);
-    toast.success("Comment added!");
   };
 
   const handleShare = () => {
     updatePostShare(post.id);
-    toast.success("Post shared!");
   };
 
   const handleSave = () => {
     toggleSavePost(post.id);
-    toast.success(isPostSaved ? "Post unsaved!" : "Post saved!");
   };
 
   return (

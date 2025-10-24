@@ -2,10 +2,14 @@ import { useState } from "react";
 import { Settings, Grid, Heart, Bookmark, Users, Star, Zap } from "lucide-react";
 import Header from "@/components/layout/Header";
 import UserStats from "@/components/profile/UserStats";
+import EditProfileModal from "@/components/profile/EditProfileModal";
+import CreatorToolsModal from "@/components/profile/CreatorToolsModal";
 import { useAppState } from "@/hooks/useAppState";
 
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("posts");
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [creatorToolsOpen, setCreatorToolsOpen] = useState(false);
   const { user, likedPosts, savedPosts, taggedPosts } = useAppState();
 
   const tabs = [
@@ -67,10 +71,16 @@ const Profile = () => {
 
           {/* Action Buttons */}
           <div className="flex gap-2 mb-4">
-            <button className="flex-1 py-2 bg-gradient-primary text-primary-foreground rounded-lg font-medium shadow-cultural">
+            <button 
+              onClick={() => setEditProfileOpen(true)}
+              className="flex-1 py-2 bg-gradient-primary text-primary-foreground rounded-lg font-medium shadow-medium hover:shadow-glow hover:scale-105 transition-all duration-300"
+            >
               Edit Profile
             </button>
-            <button className="flex-1 py-2 bg-muted text-muted-foreground rounded-lg font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+            <button 
+              onClick={() => setCreatorToolsOpen(true)}
+              className="flex-1 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium hover:bg-accent hover:text-accent-foreground hover:scale-105 transition-all duration-300"
+            >
               Creator Tools
             </button>
           </div>
@@ -220,6 +230,17 @@ const Profile = () => {
           </div>
         )}
       </div>
+
+      {/* Modals */}
+      <EditProfileModal 
+        open={editProfileOpen} 
+        onOpenChange={setEditProfileOpen}
+        user={user}
+      />
+      <CreatorToolsModal 
+        open={creatorToolsOpen} 
+        onOpenChange={setCreatorToolsOpen}
+      />
     </div>
   );
 };

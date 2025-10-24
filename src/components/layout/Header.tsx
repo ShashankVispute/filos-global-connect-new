@@ -4,7 +4,6 @@ import filosLogo from "@/assets/filos-logo.png";
 import NotificationsModal from "@/components/home/NotificationsModal";
 import MessagesModal from "@/components/home/MessagesModal";
 import GlobalModal from "@/components/home/GlobalModal";
-import { toast } from "sonner";
 
 interface HeaderProps {
   title?: string;
@@ -25,17 +24,14 @@ const Header = ({
 
   const handleNotifications = () => {
     setNotificationsOpen(true);
-    toast.success("Opening notifications!");
   };
 
   const handleMessages = () => {
     setMessagesOpen(true);
-    toast.success("Opening messages!");
   };
 
   const handleGlobal = () => {
     setGlobalOpen(true);
-    toast.success("Opening global features!");
   };
 
   return (
