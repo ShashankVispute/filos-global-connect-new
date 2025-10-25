@@ -1,7 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Camera, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 
 interface StoryModalProps {
   open: boolean;
@@ -10,7 +9,7 @@ interface StoryModalProps {
 
 const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
   const handleAddStory = (type: 'camera' | 'gallery') => {
-    toast.success(`Opening ${type === 'camera' ? 'camera' : 'gallery'} to add story!`);
+    // Add story functionality
     onOpenChange(false);
   };
 

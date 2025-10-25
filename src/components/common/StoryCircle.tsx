@@ -26,7 +26,7 @@ const StoryCircle = ({ story, isAddStory = false, className }: StoryCircleProps)
 
   const handleViewStory = () => {
     if (story) {
-      toast.success(`Viewing ${story.user.username}'s story!`);
+      // View story functionality
     }
   };
 
