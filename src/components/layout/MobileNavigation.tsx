@@ -11,7 +11,7 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
     { id: 'home', icon: Home, label: 'Home' },
     { id: 'clips', icon: Film, label: 'Clips' },
     { id: 'thoughts', icon: MessageSquare, label: 'Thoughts' },
-    { id: 'snap', icon: Camera, label: 'Snap' },
+    { id: 'post', icon: Camera, label: 'Post' },
     { id: 'profile', icon: User, label: 'Profile' },
   ];
 

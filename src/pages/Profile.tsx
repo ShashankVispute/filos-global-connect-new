@@ -4,12 +4,14 @@ import Header from "@/components/layout/Header";
 import UserStats from "@/components/profile/UserStats";
 import EditProfileModal from "@/components/profile/EditProfileModal";
 import CreatorToolsModal from "@/components/profile/CreatorToolsModal";
+import SettingsModal from "@/components/profile/SettingsModal";
 import { useAppState } from "@/hooks/useAppState";
 
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("posts");
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [creatorToolsOpen, setCreatorToolsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { user, taggedPosts } = useAppState();
 
   const tabs = [
@@ -67,7 +69,10 @@ const Profile = () => {
               <p className="text-sm text-muted-foreground">@{user.username}</p>
               <p className="text-sm text-muted-foreground">{user.location}</p>
             </div>
-            <button className="p-2 hover:bg-muted rounded-full transition-colors">
+            <button 
+              onClick={() => setSettingsOpen(true)}
+              className="p-2 hover:bg-muted rounded-full transition-colors"
+            >
               <Settings size={20} className="text-muted-foreground" />
             </button>
           </div>
@@ -185,6 +190,10 @@ const Profile = () => {
       <CreatorToolsModal 
         open={creatorToolsOpen} 
         onOpenChange={setCreatorToolsOpen}
+      />
+      <SettingsModal 
+        open={settingsOpen} 
+        onOpenChange={setSettingsOpen}
       />
     </div>
   );

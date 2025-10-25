@@ -3,7 +3,7 @@ import MobileNavigation from "@/components/layout/MobileNavigation";
 import Home from "./Home";
 import Clips from "./Clips";
 import Thoughts from "./Thoughts";
-import Snap from "./Snap";
+import Post from "./Post";
 import Profile from "./Profile";
 
 const Index = () => {
@@ -17,8 +17,8 @@ const Index = () => {
         return <Clips />;
       case "thoughts":
         return <Thoughts />;
-      case "snap":
-        return <Snap />;
+      case "post":
+        return <Post />;
       case "profile":
         return <Profile />;
       default:
