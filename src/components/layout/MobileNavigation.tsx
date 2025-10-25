@@ -9,7 +9,7 @@ interface MobileNavigationProps {
 const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => {
   const navItems = [
     { id: 'home', icon: Home, label: 'Home' },
-    { id: 'reels', icon: Film, label: 'Reels' },
+    { id: 'clips', icon: Film, label: 'Clips' },
     { id: 'thoughts', icon: MessageSquare, label: 'Thoughts' },
     { id: 'snap', icon: Camera, label: 'Snap' },
     { id: 'profile', icon: User, label: 'Profile' },
@@ -21,7 +21,6 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
-          const isSnap = item.id === 'snap';
           
           return (
             <button
@@ -30,25 +29,22 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
               className={cn(
                 "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300",
                 "min-w-[48px] min-h-[48px] group",
-                isSnap && "bg-gradient-primary text-primary-foreground shadow-glow scale-110 hover:scale-115 btn-modern",
-                !isSnap && isActive && "text-primary bg-primary/10 scale-105",
-                !isSnap && !isActive && "text-muted-foreground hover:text-primary hover:bg-secondary/50 hover-lift"
+                isActive && "text-primary bg-primary/10 scale-105",
+                !isActive && "text-muted-foreground hover:text-primary hover:bg-secondary/50 hover-lift"
               )}
               aria-label={item.label}
             >
               <Icon 
-                size={isSnap ? 22 : 18} 
+                size={18} 
                 className={cn(
                   "transition-all duration-300",
-                  isActive && !isSnap && "scale-110",
-                  isSnap && "group-hover:rotate-12",
-                  !isSnap && "group-hover:scale-110"
+                  isActive && "scale-110",
+                  "group-hover:scale-110"
                 )}
               />
               <span className={cn(
                 "text-xs mt-1 font-medium transition-all duration-300",
-                isSnap && "sr-only",
-                isActive && !isSnap && "text-primary font-semibold"
+                isActive && "text-primary font-semibold"
               )}>
                 {item.label}
               </span>

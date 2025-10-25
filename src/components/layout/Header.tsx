@@ -2,7 +2,7 @@ import { Bell, MessageCircle, Globe } from "lucide-react";
 import { useState } from "react";
 import filosLogo from "@/assets/filos-logo.png";
 import NotificationsModal from "@/components/home/NotificationsModal";
-import MessagesModal from "@/components/home/MessagesModal";
+import ChatModal from "@/components/home/ChatModal";
 import GlobalModal from "@/components/home/GlobalModal";
 
 interface HeaderProps {
@@ -81,7 +81,7 @@ const Header = ({
         </div>
         
         <NotificationsModal open={notificationsOpen} onOpenChange={setNotificationsOpen} />
-        <MessagesModal open={messagesOpen} onOpenChange={setMessagesOpen} />
+        <ChatModal open={messagesOpen} onOpenChange={setMessagesOpen} />
         <GlobalModal open={globalOpen} onOpenChange={setGlobalOpen} />
       </div>
     </header>

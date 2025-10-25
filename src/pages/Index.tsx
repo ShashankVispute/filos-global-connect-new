@@ -1,7 +1,7 @@
 import { useState } from "react";
 import MobileNavigation from "@/components/layout/MobileNavigation";
 import Home from "./Home";
-import Reels from "./Reels";
+import Clips from "./Clips";
 import Thoughts from "./Thoughts";
 import Snap from "./Snap";
 import Profile from "./Profile";
@@ -13,8 +13,8 @@ const Index = () => {
     switch (activeTab) {
       case "home":
         return <Home />;
-      case "reels":
-        return <Reels />;
+      case "clips":
+        return <Clips />;
       case "thoughts":
         return <Thoughts />;
       case "snap":

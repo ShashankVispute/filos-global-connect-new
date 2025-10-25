@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Settings, Grid, Heart, Bookmark, Users, Star, Zap } from "lucide-react";
+import { Settings, Grid, Users, Trophy } from "lucide-react";
 import Header from "@/components/layout/Header";
 import UserStats from "@/components/profile/UserStats";
 import EditProfileModal from "@/components/profile/EditProfileModal";
@@ -10,13 +10,18 @@ const Profile = () => {
   const [activeTab, setActiveTab] = useState("posts");
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [creatorToolsOpen, setCreatorToolsOpen] = useState(false);
-  const { user, likedPosts, savedPosts, taggedPosts } = useAppState();
+  const { user, taggedPosts } = useAppState();
 
   const tabs = [
     { id: "posts", icon: Grid, label: "Posts" },
-    { id: "liked", icon: Heart, label: "Liked" },
-    { id: "saved", icon: Bookmark, label: "Saved" },
+    { id: "achievements", icon: Trophy, label: "Achievements" },
     { id: "tagged", icon: Users, label: "Tagged" },
+  ];
+
+  const achievements = [
+    { id: 1, title: "Trek Mount Everest", icon: "🏔️", date: "2024-05-15" },
+    { id: 2, title: "Won Photography Competition", icon: "📸", date: "2024-03-20" },
+    { id: 3, title: "Marathon Runner", icon: "🏃", date: "2024-01-10" },
   ];
 
   const userPosts = [
@@ -28,7 +33,8 @@ const Profile = () => {
     "https://images.unsplash.com/photo-1519904981063-b0cf448d479e?w=200&h=200&fit=crop",
     "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop",
     "https://images.unsplash.com/photo-1542391481-52d4e84b2943?w=200&h=200&fit=crop",
-    "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=200&h=200&fit=crop"
+    "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=200&h=200&fit=crop",
+    "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=200&h=200&fit=crop"
   ];
 
   return (
@@ -85,30 +91,6 @@ const Profile = () => {
             </button>
           </div>
         </div>
-        
-        {/* Snap Score Section */}
-        <div className="px-4 py-4 border-t border-border">
-          <div className="glass p-4 rounded-2xl border border-border/20">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gradient-primary rounded-full flex items-center justify-center">
-                  <Star size={20} className="text-primary-foreground" />
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">Snap Score</div>
-                  <div className="text-2xl font-bold text-primary">{user.snapScore?.toLocaleString() || '0'}</div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="flex items-center gap-1 text-gold mb-1">
-                  <Zap size={14} />
-                  <span className="text-sm font-semibold">7 day streak</span>
-                </div>
-                <div className="text-xs text-muted-foreground">45 total snaps</div>
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Stats */}
         <UserStats stats={user.stats} className="px-4 border-t border-b border-border" />
@@ -152,55 +134,18 @@ const Profile = () => {
           </div>
         )}
 
-        {/* Liked Posts */}
-        {activeTab === "liked" && (
-          <div className="grid grid-cols-3 gap-1 p-1">
-            {likedPosts.length > 0 ? (
-              likedPosts.map((post, index) => (
-                <div key={post.id} className="aspect-square relative overflow-hidden">
-                  <img
-                    src={post.content.media[0]}
-                    alt={`Liked post ${index + 1}`}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
+        {/* Achievements */}
+        {activeTab === "achievements" && (
+          <div className="p-4 space-y-3">
+            {achievements.map((achievement) => (
+              <div key={achievement.id} className="glass p-4 rounded-xl border border-border/20 flex items-center gap-4 hover:bg-muted/50 transition-colors">
+                <div className="text-4xl">{achievement.icon}</div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-foreground">{achievement.title}</h3>
+                  <p className="text-sm text-muted-foreground">{achievement.date}</p>
                 </div>
-              ))
-            ) : (
-              <div className="col-span-3 flex flex-col items-center justify-center py-16 px-4">
-                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-                  <Heart size={24} className="text-muted-foreground" />
-                </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">No liked posts yet</h3>
-                <p className="text-sm text-muted-foreground text-center">Posts you like will appear here</p>
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Saved Posts */}
-        {activeTab === "saved" && (
-          <div className="grid grid-cols-3 gap-1 p-1">
-            {savedPosts.length > 0 ? (
-              savedPosts.map((post, index) => (
-                <div key={post.id} className="aspect-square relative overflow-hidden">
-                  <img
-                    src={post.content.media[0]}
-                    alt={`Saved post ${index + 1}`}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors"></div>
-                </div>
-              ))
-            ) : (
-              <div className="col-span-3 flex flex-col items-center justify-center py-16 px-4">
-                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-                  <Bookmark size={24} className="text-muted-foreground" />
-                </div>
-                <h3 className="text-lg font-semibold text-foreground mb-2">No saved posts yet</h3>
-                <p className="text-sm text-muted-foreground text-center">Save posts to view them later</p>
-              </div>
-            )}
+            ))}
           </div>
         )}
 
