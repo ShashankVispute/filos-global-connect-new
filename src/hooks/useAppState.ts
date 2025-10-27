@@ -39,15 +39,44 @@ export interface Post {
   timestamp: string;
 }
 
+export interface Clip {
+  id: string;
+  author: {
+    username: string;
+    avatar: string;
+    verified?: boolean;
+  };
+  video: string;
+  thumbnail: string;
+  caption: string;
+  tags: string[];
+  music: {
+    title: string;
+    artist: string;
+  };
+  engagement: {
+    likes: number;
+    comments: number;
+    shares: number;
+    isLiked: boolean;
+  };
+  timestamp: string;
+}
+
 export interface AppState {
   posts: Post[];
+  clips: Clip[];
   user: User;
   updatePostLike: (postId: string) => void;
   updatePostComment: (postId: string) => void;
   updatePostShare: (postId: string) => void;
+  updateClipLike: (clipId: string) => void;
+  updateClipComment: (clipId: string) => void;
+  updateClipShare: (clipId: string) => void;
   updateSnapScore: (points: number) => void;
   followUser: (userId: string) => void;
   loadMorePosts: () => void;
+  loadMoreClips: () => void;
   likedPosts: Post[];
   savedPosts: Post[];
   taggedPosts: Post[];

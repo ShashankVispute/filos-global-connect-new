@@ -1,6 +1,6 @@
 import React, { useState, useCallback, ReactNode } from 'react';
-import { AppStateContext, User, Post } from '@/hooks/useAppState';
-import { mockUser, mockPosts } from '@/data/mockData';
+import { AppStateContext, User, Post, Clip } from '@/hooks/useAppState';
+import { mockUser, mockPosts, mockClips } from '@/data/mockData';
 
 interface AppStateProviderProps {
   children: ReactNode;
@@ -19,6 +19,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
   });
 
   const [posts, setPosts] = useState<Post[]>(mockPosts);
+  const [clips, setClips] = useState<Clip[]>(mockClips);
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
   const [savedPosts, setSavedPosts] = useState<Post[]>([]);
   const [taggedPosts, setTaggedPosts] = useState<Post[]>([]);
@@ -111,6 +112,68 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
     setPosts(prevPosts => [...prevPosts, ...newPosts]);
   }, []);
 
+  const loadMoreClips = useCallback(() => {
+    // Simulate loading more clips
+    const newClips = mockClips.map(clip => ({
+      ...clip,
+      id: `${clip.id}_${Date.now()}`,
+    }));
+    setClips(prevClips => [...prevClips, ...newClips]);
+  }, []);
+
+  const updateClipLike = useCallback((clipId: string) => {
+    setClips(prevClips => 
+      prevClips.map(clip => {
+        if (clip.id === clipId) {
+          const isLiked = !clip.engagement.isLiked;
+          return {
+            ...clip,
+            engagement: {
+              ...clip.engagement,
+              isLiked,
+              likes: isLiked ? clip.engagement.likes + 1 : clip.engagement.likes - 1
+            }
+          };
+        }
+        return clip;
+      })
+    );
+  }, []);
+
+  const updateClipComment = useCallback((clipId: string) => {
+    setClips(prevClips => 
+      prevClips.map(clip => {
+        if (clip.id === clipId) {
+          return {
+            ...clip,
+            engagement: {
+              ...clip.engagement,
+              comments: clip.engagement.comments + 1
+            }
+          };
+        }
+        return clip;
+      })
+    );
+  }, []);
+
+  const updateClipShare = useCallback((clipId: string) => {
+    setClips(prevClips => 
+      prevClips.map(clip => {
+        if (clip.id === clipId) {
+          return {
+            ...clip,
+            engagement: {
+              ...clip.engagement,
+              shares: clip.engagement.shares + 1
+            }
+          };
+        }
+        return clip;
+      })
+    );
+  }, []);
+
   const toggleSavePost = useCallback((postId: string) => {
     const post = posts.find(p => p.id === postId);
     if (!post) return;
@@ -127,13 +190,18 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
 
   const value = {
     posts,
+    clips,
     user,
     updatePostLike,
     updatePostComment,
     updatePostShare,
+    updateClipLike,
+    updateClipComment,
+    updateClipShare,
     updateSnapScore,
     followUser,
     loadMorePosts,
+    loadMoreClips,
     likedPosts,
     savedPosts,
     taggedPosts,
