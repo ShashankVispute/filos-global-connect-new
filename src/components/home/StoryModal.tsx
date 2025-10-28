@@ -1,6 +1,8 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Plus, Camera, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useRef } from "react";
 
 interface StoryModalProps {
   open: boolean;
@@ -8,9 +10,39 @@ interface StoryModalProps {
 }
 
 const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const handleAddStory = (type: 'camera' | 'gallery') => {
-    // Add story functionality
-    onOpenChange(false);
+    if (type === 'gallery') {
+      fileInputRef.current?.click();
+    } else {
+      // Trigger camera (would need getUserMedia API in real app)
+      toast({
+        title: "Camera Access",
+        description: "Camera feature would open here in a real app",
+      });
+      onOpenChange(false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+        toast({
+          title: "Story Uploaded!",
+          description: `Your story "${file.name}" has been added successfully`,
+        });
+        onOpenChange(false);
+      } else {
+        toast({
+          title: "Invalid File",
+          description: "Please select an image or video file",
+          variant: "destructive",
+        });
+      }
+    }
   };
 
   return (
@@ -21,7 +53,18 @@ const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
             <Plus size={20} />
             Add Your Story
           </DialogTitle>
+          <DialogDescription>
+            Share a moment with your friends by uploading a photo or video
+          </DialogDescription>
         </DialogHeader>
+        
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*,video/*"
+          onChange={handleFileSelect}
+          className="hidden"
+        />
         
         <div className="space-y-4">
           <Button

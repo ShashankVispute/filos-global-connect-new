@@ -1,14 +1,26 @@
 import { useState, useRef, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Send, MoreVertical, Heart, Edit2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ArrowLeft, Send, MoreVertical, Heart, Edit2, Trash2, BellOff, Bell, UserX, Image as ImageIcon, Mic, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Message {
   id: string;
@@ -23,6 +35,8 @@ interface Conversation {
   displayName: string;
   avatar: string;
   isVirtualFriend: boolean;
+  isMuted: boolean;
+  isBlocked: boolean;
   messages: Message[];
 }
 
@@ -32,6 +46,7 @@ interface ChatModalProps {
 }
 
 const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
+  const { toast } = useToast();
   const [conversations, setConversations] = useState<Conversation[]>([
     {
       id: '1',
@@ -39,6 +54,8 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       displayName: 'Sarah Dev',
       avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b793?w=40&h=40&fit=crop',
       isVirtualFriend: true,
+      isMuted: false,
+      isBlocked: false,
       messages: [
         { id: '1', text: 'Hey! How are you doing?', sender: 'other', timestamp: new Date(Date.now() - 120000) },
         { id: '2', text: "I'm doing great! Thanks for asking", sender: 'me', timestamp: new Date(Date.now() - 60000) },
@@ -50,6 +67,8 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       displayName: 'Alex Photo',
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop',
       isVirtualFriend: false,
+      isMuted: false,
+      isBlocked: false,
       messages: [
         { id: '1', text: 'Great shot! 📸', sender: 'other', timestamp: new Date(Date.now() - 3600000) },
       ]
@@ -60,6 +79,8 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       displayName: 'Mike Travels',
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop',
       isVirtualFriend: false,
+      isMuted: false,
+      isBlocked: false,
       messages: [
         { id: '1', text: 'Thanks for following!', sender: 'other', timestamp: new Date(Date.now() - 10800000) },
       ]
@@ -70,7 +91,12 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const [messageInput, setMessageInput] = useState('');
   const [editingName, setEditingName] = useState<string | null>(null);
   const [editNameValue, setEditNameValue] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [clearChatDialogOpen, setClearChatDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -116,6 +142,8 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   };
 
   const handleEditName = (conversationId: string, newName: string) => {
+    if (!newName.trim()) return;
+    
     setConversations(prev => prev.map(conv => 
       conv.id === conversationId 
         ? { ...conv, displayName: newName }
@@ -130,6 +158,104 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     
     setEditingName(null);
     setEditNameValue('');
+    toast({
+      title: "Name Updated",
+      description: `Changed to ${newName}`,
+    });
+  };
+
+  const toggleMute = (conversationId: string) => {
+    setConversations(prev => prev.map(conv => 
+      conv.id === conversationId 
+        ? { ...conv, isMuted: !conv.isMuted }
+        : conv
+    ));
+    
+    if (selectedConversation?.id === conversationId) {
+      const isMuted = !selectedConversation.isMuted;
+      setSelectedConversation(prev => 
+        prev ? { ...prev, isMuted } : null
+      );
+      toast({
+        title: isMuted ? "Conversation Muted" : "Conversation Unmuted",
+        description: isMuted ? "You won't receive notifications" : "You'll receive notifications again",
+      });
+    }
+  };
+
+  const handleBlockUser = (conversationId: string) => {
+    setConversations(prev => prev.map(conv => 
+      conv.id === conversationId 
+        ? { ...conv, isBlocked: true }
+        : conv
+    ));
+    toast({
+      title: "User Blocked",
+      description: "You won't receive messages from this user",
+      variant: "destructive",
+    });
+    setSelectedConversation(null);
+  };
+
+  const handleDeleteConversation = (conversationId: string) => {
+    setConversations(prev => prev.filter(conv => conv.id !== conversationId));
+    toast({
+      title: "Conversation Deleted",
+      description: "The conversation has been removed",
+    });
+    setSelectedConversation(null);
+    setDeleteDialogOpen(false);
+  };
+
+  const handleClearChat = (conversationId: string) => {
+    setConversations(prev => prev.map(conv => 
+      conv.id === conversationId 
+        ? { ...conv, messages: [] }
+        : conv
+    ));
+    
+    if (selectedConversation?.id === conversationId) {
+      setSelectedConversation(prev => 
+        prev ? { ...prev, messages: [] } : null
+      );
+    }
+    
+    toast({
+      title: "Chat Cleared",
+      description: "All messages have been deleted",
+    });
+    setClearChatDialogOpen(false);
+  };
+
+  const handleShareMedia = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && selectedConversation) {
+      const newMessage: Message = {
+        id: Date.now().toString(),
+        text: `📎 Shared ${file.type.startsWith('image/') ? 'photo' : 'file'}: ${file.name}`,
+        sender: 'me',
+        timestamp: new Date()
+      };
+
+      setConversations(prev => prev.map(conv => 
+        conv.id === selectedConversation.id 
+          ? { ...conv, messages: [...conv.messages, newMessage] }
+          : conv
+      ));
+
+      setSelectedConversation(prev => 
+        prev ? { ...prev, messages: [...prev.messages, newMessage] } : null
+      );
+
+      toast({
+        title: "Media Shared",
+        description: `${file.name} sent successfully`,
+      });
+    }
   };
 
   const formatTime = (date: Date) => {
@@ -144,10 +270,19 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   };
 
   if (selectedConversation) {
+    const filteredMessages = showSearch && searchQuery
+      ? selectedConversation.messages.filter(msg => 
+          msg.text.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      : selectedConversation.messages;
+
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-md h-[600px] flex flex-col p-0">
           <DialogHeader className="px-4 py-3 border-b border-border flex-shrink-0">
+            <DialogDescription className="sr-only">
+              Chat with {selectedConversation.displayName}
+            </DialogDescription>
             <div className="flex items-center gap-3">
               <button onClick={() => setSelectedConversation(null)} className="hover:bg-muted rounded-full p-1">
                 <ArrowLeft size={20} />
@@ -178,13 +313,20 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                   </div>
                 )}
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowSearch(!showSearch)}
+              >
+                <Search size={18} />
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="hover:bg-muted rounded-full p-2">
+                  <Button variant="ghost" size="icon">
                     <MoreVertical size={18} />
-                  </button>
+                  </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem onClick={() => {
                     setEditingName(selectedConversation.id);
                     setEditNameValue(selectedConversation.displayName);
@@ -196,13 +338,53 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                     <Heart size={16} className="mr-2" />
                     {selectedConversation.isVirtualFriend ? 'Remove Virtual Friend' : 'Set as Virtual Friend'}
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => toggleMute(selectedConversation.id)}>
+                    {selectedConversation.isMuted ? <Bell size={16} className="mr-2" /> : <BellOff size={16} className="mr-2" />}
+                    {selectedConversation.isMuted ? 'Unmute' : 'Mute Notifications'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setClearChatDialogOpen(true)}>
+                    <Trash2 size={16} className="mr-2" />
+                    Clear Chat
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={() => handleBlockUser(selectedConversation.id)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <UserX size={16} className="mr-2" />
+                    Block User
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => setDeleteDialogOpen(true)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 size={16} className="mr-2" />
+                    Delete Conversation
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           </DialogHeader>
+
+          {showSearch && (
+            <div className="px-4 py-2 border-b border-border">
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search in conversation..."
+                className="h-9"
+              />
+            </div>
+          )}
           
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {selectedConversation.messages.map((message) => (
+            {filteredMessages.length === 0 && showSearch ? (
+              <div className="text-center text-muted-foreground py-8">
+                No messages found
+              </div>
+            ) : (
+              filteredMessages.map((message) => (
               <div
                 key={message.id}
                 className={`flex ${message.sender === 'me' ? 'justify-end' : 'justify-start'}`}
@@ -222,16 +404,35 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                   </p>
                 </div>
               </div>
-            ))}
+              ))
+            )}
             <div ref={messagesEndRef} />
           </div>
           
           <div className="px-4 py-3 border-t border-border flex-shrink-0">
             <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,video/*"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+              <Button variant="ghost" size="icon" onClick={handleShareMedia}>
+                <ImageIcon size={18} />
+              </Button>
+              <Button variant="ghost" size="icon" onClick={() => {
+                toast({
+                  title: "Voice Message",
+                  description: "Hold to record a voice message",
+                });
+              }}>
+                <Mic size={18} />
+              </Button>
               <Input
                 value={messageInput}
                 onChange={(e) => setMessageInput(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
                 placeholder="Type a message..."
                 className="flex-1"
               />
@@ -240,6 +441,40 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
               </Button>
             </div>
           </div>
+
+          <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete Conversation?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete this conversation. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleDeleteConversation(selectedConversation.id)}>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <AlertDialog open={clearChatDialogOpen} onOpenChange={setClearChatDialogOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Clear Chat History?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will delete all messages in this conversation. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleClearChat(selectedConversation.id)}>
+                  Clear
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </DialogContent>
       </Dialog>
     );
@@ -250,10 +485,13 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Messages</DialogTitle>
+          <DialogDescription>
+            Select a conversation to start chatting
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-2 max-h-[500px] overflow-y-auto">
-          {conversations.map((conversation) => {
+          {conversations.filter(conv => !conv.isBlocked).map((conversation) => {
             const lastMessage = conversation.messages[conversation.messages.length - 1];
             return (
               <div
