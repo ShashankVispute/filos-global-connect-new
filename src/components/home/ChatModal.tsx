@@ -284,9 +284,13 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
               Chat with {selectedConversation.displayName}
             </DialogDescription>
             <div className="flex items-center gap-3">
-              <button onClick={() => setSelectedConversation(null)} className="hover:bg-muted rounded-full p-1">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setSelectedConversation(null)}
+              >
                 <ArrowLeft size={20} />
-              </button>
+              </Button>
               <img
                 src={selectedConversation.avatar}
                 alt={selectedConversation.user}
@@ -510,18 +514,25 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                       <Heart size={12} className="text-primary-foreground fill-current" />
                     </div>
                   )}
+                  {conversation.isMuted && (
+                    <div className="absolute -top-1 -right-1 w-5 h-5 bg-muted rounded-full flex items-center justify-center border border-border">
+                      <BellOff size={12} className="text-muted-foreground" />
+                    </div>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-sm text-foreground">
                       {conversation.displayName}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatTime(lastMessage.timestamp)}
-                    </span>
+                    {lastMessage && (
+                      <span className="text-xs text-muted-foreground">
+                        {formatTime(lastMessage.timestamp)}
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm truncate text-muted-foreground">
-                    {lastMessage.text}
+                    {lastMessage ? lastMessage.text : 'No messages yet'}
                   </p>
                 </div>
               </div>
