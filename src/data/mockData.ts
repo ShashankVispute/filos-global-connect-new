@@ -266,6 +266,222 @@ export const mockPosts = [
       isLiked: true
     },
     timestamp: "20h"
+  },
+  {
+    id: "post_11",
+    author: {
+      username: "wellness_priya",
+      avatar: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=150&h=150&fit=crop&crop=face",
+      verified: true
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&h=400&fit=crop"],
+      caption: "Ayurvedic morning routine for glowing skin ✨🌿 #Ayurveda #SkinCare #Wellness @beauty_secrets",
+      location: "Kerala, India"
+    },
+    engagement: {
+      likes: 2134,
+      comments: 198,
+      shares: 112,
+      isLiked: false
+    },
+    timestamp: "22h"
+  },
+  {
+    id: "post_12",
+    author: {
+      username: "wildlife_aditya",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face",
+      verified: true
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1564760055775-d63b17a55c44?w=400&h=400&fit=crop"],
+      caption: "Spotted this magnificent Bengal tiger at Ranthambore! 🐅 #Wildlife #Tiger #Nature @wildlife_photographers",
+      location: "Ranthambore National Park, Rajasthan"
+    },
+    engagement: {
+      likes: 5678,
+      comments: 456,
+      shares: 334,
+      isLiked: true
+    },
+    timestamp: "1d"
+  },
+  {
+    id: "post_13",
+    author: {
+      username: "architecture_meera",
+      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
+      verified: false
+    },
+    content: {
+      type: "carousel" as const,
+      media: [
+        "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=400&h=400&fit=crop",
+        "https://images.unsplash.com/photo-1587474260584-136574528ed5?w=400&h=400&fit=crop"
+      ],
+      caption: "Architectural marvels of Jaipur's old city 🏰 #Architecture #Jaipur #Heritage @architecture_lovers",
+      location: "Jaipur, Rajasthan"
+    },
+    engagement: {
+      likes: 1876,
+      comments: 134,
+      shares: 89,
+      isLiked: false
+    },
+    timestamp: "1d"
+  },
+  {
+    id: "post_14",
+    author: {
+      username: "cafe_hopper_sid",
+      avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&h=150&fit=crop&crop=face",
+      verified: false
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400&h=400&fit=crop"],
+      caption: "Found the coziest cafe in Bangalore with the best filter coffee ☕ #CafeHopping #Coffee #Bangalore @coffee_addicts",
+      location: "Bangalore, Karnataka"
+    },
+    engagement: {
+      likes: 987,
+      comments: 76,
+      shares: 45,
+      isLiked: true
+    },
+    timestamp: "1d"
+  },
+  {
+    id: "post_15",
+    author: {
+      username: "handloom_crafts",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face",
+      verified: true
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400&h=400&fit=crop"],
+      caption: "Supporting local artisans! This Banarasi silk took 3 months to weave 🧵✨ #Handloom #IndianCrafts #Sustainable @crafts_india",
+      location: "Varanasi, Uttar Pradesh"
+    },
+    engagement: {
+      likes: 3421,
+      comments: 267,
+      shares: 189,
+      isLiked: false
+    },
+    timestamp: "2d"
+  },
+  {
+    id: "post_16",
+    author: {
+      username: "startup_founder",
+      avatar: "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=150&h=150&fit=crop&crop=face",
+      verified: true
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1559136555-9303baea8ebd?w=400&h=400&fit=crop"],
+      caption: "From garage to Series A! Thank you India for believing in our vision 🚀 #Startup #Entrepreneurship #MadeInIndia @startup_ecosystem",
+      location: "Gurugram, Haryana"
+    },
+    engagement: {
+      likes: 2789,
+      comments: 234,
+      shares: 156,
+      isLiked: true
+    },
+    timestamp: "2d"
+  },
+  {
+    id: "post_17",
+    author: {
+      username: "monsoon_lover",
+      avatar: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=150&h=150&fit=crop&crop=face",
+      verified: false
+    },
+    content: {
+      type: "video" as const,
+      media: ["https://images.unsplash.com/photo-1433863448220-78aaa064ff47?w=400&h=400&fit=crop"],
+      caption: "Monsoon magic in the Western Ghats 🌧️🌿 #Monsoon #WesternGhats #Nature @nature_photography",
+      location: "Lonavala, Maharashtra"
+    },
+    engagement: {
+      likes: 4567,
+      comments: 345,
+      shares: 234,
+      isLiked: false
+    },
+    timestamp: "2d"
+  },
+  {
+    id: "post_18",
+    author: {
+      username: "pottery_passion",
+      avatar: "https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=150&h=150&fit=crop&crop=face",
+      verified: false
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&h=400&fit=crop"],
+      caption: "Hand-crafted terracotta pottery using traditional techniques 🏺 #Pottery #Handmade #TraditionalArt @artisan_crafts",
+      location: "Kolkata, West Bengal"
+    },
+    engagement: {
+      likes: 1234,
+      comments: 98,
+      shares: 67,
+      isLiked: true
+    },
+    timestamp: "3d"
+  },
+  {
+    id: "post_19",
+    author: {
+      username: "festival_diaries",
+      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=face",
+      verified: true
+    },
+    content: {
+      type: "carousel" as const,
+      media: [
+        "https://images.unsplash.com/photo-1604608672516-f1b9b1a0d0f4?w=400&h=400&fit=crop",
+        "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=400&h=400&fit=crop"
+      ],
+      caption: "Durga Puja celebrations in full swing! The pandals are breathtaking this year 🪔 #DurgaPuja #Festival #Bengal @festival_india",
+      location: "Kolkata, West Bengal"
+    },
+    engagement: {
+      likes: 6789,
+      comments: 567,
+      shares: 445,
+      isLiked: false
+    },
+    timestamp: "3d"
+  },
+  {
+    id: "post_20",
+    author: {
+      username: "desert_wanderer",
+      avatar: "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=150&h=150&fit=crop&crop=face",
+      verified: true
+    },
+    content: {
+      type: "image" as const,
+      media: ["https://images.unsplash.com/photo-1609137144813-7d9921338f24?w=400&h=400&fit=crop"],
+      caption: "Camping under the stars in the Thar Desert 🏜️⭐ #Desert #Camping #Rajasthan #Stargazing @adventure_seekers",
+      location: "Jaisalmer, Rajasthan"
+    },
+    engagement: {
+      likes: 3890,
+      comments: 289,
+      shares: 178,
+      isLiked: true
+    },
+    timestamp: "3d"
   }
 ];
 

@@ -2,9 +2,11 @@ import { useRef, useEffect, useState } from "react";
 import Header from "@/components/layout/Header";
 import { useAppState } from "@/hooks/useAppState";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const Post = () => {
-  const { posts, loadMorePosts, updatePostLike } = useAppState();
+  const { posts, loadMorePosts, updatePostLike, updatePostComment, updatePostShare } = useAppState();
+  const { toast } = useToast();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [selectedPost, setSelectedPost] = useState<string | null>(null);
 
@@ -26,6 +28,29 @@ const Post = () => {
       return () => container.removeEventListener('scroll', handleScroll);
     }
   }, [loadMorePosts]);
+
+  const handleComment = (postId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    updatePostComment(postId);
+    toast({
+      title: "Comment Added",
+      description: "Your comment has been posted",
+    });
+  };
+
+  const handleShare = (postId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    updatePostShare(postId);
+    toast({
+      title: "Post Shared",
+      description: "Post has been shared successfully",
+    });
+  };
+
+  const handleLike = (postId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    updatePostLike(postId);
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -51,18 +76,27 @@ const Post = () => {
                 
                 {/* Hover overlay */}
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4">
-                  <div className="flex items-center gap-1 text-white">
+                  <button 
+                    onClick={(e) => handleLike(post.id, e)}
+                    className="flex items-center gap-1 text-white hover:scale-110 transition-transform"
+                  >
                     <Heart size={20} fill={post.engagement.isLiked ? "white" : "none"} />
                     <span className="font-semibold">{post.engagement.likes}</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-white">
+                  </button>
+                  <button 
+                    onClick={(e) => handleComment(post.id, e)}
+                    className="flex items-center gap-1 text-white hover:scale-110 transition-transform"
+                  >
                     <MessageCircle size={20} />
                     <span className="font-semibold">{post.engagement.comments}</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-white">
+                  </button>
+                  <button 
+                    onClick={(e) => handleShare(post.id, e)}
+                    className="flex items-center gap-1 text-white hover:scale-110 transition-transform"
+                  >
                     <Share2 size={20} />
                     <span className="font-semibold">{post.engagement.shares}</span>
-                  </div>
+                  </button>
                 </div>
                 
                 {/* Carousel indicator */}

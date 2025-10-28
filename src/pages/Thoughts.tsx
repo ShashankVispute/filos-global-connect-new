@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Heart, MessageCircle, Share, MoreHorizontal, Zap } from "lucide-react";
+import { Heart, MessageCircle, Share, MoreHorizontal, Zap, Send } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 interface Thought {
   id: string;
@@ -81,6 +83,7 @@ const mockThoughts: Thought[] = [
 ];
 
 const Thoughts = () => {
+  const { toast } = useToast();
   const [newThought, setNewThought] = useState("");
   const [thoughts, setThoughts] = useState(mockThoughts);
 
@@ -137,93 +140,132 @@ const Thoughts = () => {
     ));
   };
 
+  const handleComment = (thoughtId: string) => {
+    setThoughts(thoughts.map(thought => 
+      thought.id === thoughtId 
+        ? {
+            ...thought,
+            engagement: {
+              ...thought.engagement,
+              comments: thought.engagement.comments + 1
+            }
+          }
+        : thought
+    ));
+    toast({
+      title: "Comment Added",
+      description: "Your comment has been posted",
+    });
+  };
+
+  const handleShare = (thoughtId: string) => {
+    setThoughts(thoughts.map(thought => 
+      thought.id === thoughtId 
+        ? {
+            ...thought,
+            engagement: {
+              ...thought.engagement,
+              shares: thought.engagement.shares + 1
+            }
+          }
+        : thought
+    ));
+    toast({
+      title: "Thought Shared",
+      description: "Thought has been shared successfully",
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-subtle">
       <Header title="Thoughts" showNotifications={false} showMessages={false} showGlobal={false} />
       
-      <div className="px-4 py-6 pb-20 max-w-md mx-auto">
+      <div className="px-4 py-6 pb-20 max-w-2xl mx-auto">
         {/* Compose Thought */}
-        <div className="glass border border-border/20 rounded-2xl p-4 mb-6">
-          <div className="flex gap-3">
+        <div className="glass border border-border/20 rounded-3xl p-5 mb-6 shadow-soft hover-lift animate-fade-in">
+          <div className="flex gap-4">
             <img
               src="https://images.unsplash.com/photo-1494790108755-2616b612b5cc?w=150&h=150&fit=crop&crop=face"
               alt="Your avatar"
-              className="w-10 h-10 rounded-full"
+              className="w-12 h-12 rounded-full ring-2 ring-primary/20"
             />
             <div className="flex-1">
               <textarea
                 value={newThought}
                 onChange={(e) => setNewThought(e.target.value)}
                 placeholder="What's on your mind? Share your thoughts..."
-                className="w-full bg-transparent border-none outline-none resize-none text-foreground placeholder:text-muted-foreground text-lg"
+                className="w-full bg-transparent border-none outline-none resize-none text-foreground placeholder:text-muted-foreground text-base leading-relaxed"
                 rows={3}
                 maxLength={280}
               />
               
-              <div className="flex items-center justify-between mt-3">
-                <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/20">
+                <div className="flex items-center gap-2">
                   <span className={cn(
-                    "text-xs font-medium",
-                    newThought.length > 250 ? "text-red-500" : "text-muted-foreground"
+                    "text-xs font-semibold px-3 py-1 rounded-full transition-colors",
+                    newThought.length > 250 
+                      ? "bg-destructive/10 text-destructive" 
+                      : "bg-muted text-muted-foreground"
                   )}>
                     {newThought.length}/280
                   </span>
                 </div>
                 
-                <button
+                <Button
                   onClick={handlePost}
                   disabled={!newThought.trim()}
                   className={cn(
-                    "px-6 py-2 rounded-full font-semibold transition-all duration-300",
+                    "rounded-full font-semibold gap-2 transition-all duration-300",
                     newThought.trim()
-                      ? "bg-gradient-primary text-primary-foreground hover:shadow-glow hover:scale-105"
-                      : "bg-muted text-muted-foreground cursor-not-allowed"
+                      ? "bg-gradient-primary hover:shadow-glow hover:scale-105"
+                      : ""
                   )}
                 >
-                  Post
-                </button>
+                  <Send size={16} />
+                  Post Thought
+                </Button>
               </div>
             </div>
           </div>
         </div>
 
         {/* Thoughts Feed */}
-        <div className="space-y-4">
+        <div className="space-y-5">
           {thoughts.map((thought, index) => (
             <div
               key={thought.id}
-              className="glass border border-border/20 rounded-2xl p-4 hover-lift animate-fade-in"
+              className="glass border border-border/20 rounded-3xl p-5 shadow-soft hover:shadow-medium transition-all duration-300 animate-fade-in group"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               {/* Header */}
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <img
                     src={thought.author.avatar}
                     alt={thought.author.username}
-                    className="w-10 h-10 rounded-full"
+                    className="w-11 h-11 rounded-full ring-2 ring-primary/10 group-hover:ring-primary/30 transition-all"
                   />
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-foreground">
+                      <span className="font-bold text-sm text-foreground">
                         @{thought.author.username}
                       </span>
                       {thought.author.verified && (
-                        <div className="w-4 h-4 bg-gradient-primary rounded-full flex items-center justify-center">
-                          <span className="text-xs text-primary-foreground font-bold">✓</span>
+                        <div className="w-4 h-4 bg-gradient-primary rounded-full flex items-center justify-center shadow-glow">
+                          <span className="text-[10px] text-primary-foreground font-bold">✓</span>
                         </div>
                       )}
-                      <span className="text-xs text-muted-foreground">• {thought.timestamp}</span>
                     </div>
+                    <span className="text-xs text-muted-foreground">{thought.timestamp}</span>
                   </div>
                 </div>
-                <button className="p-1 hover:bg-secondary/50 rounded-lg transition-colors">
-                  <MoreHorizontal size={16} className="text-muted-foreground" />
-                </button>
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <MoreHorizontal size={18} className="text-muted-foreground" />
+                </Button>
               </div>
 
               {/* Content */}
-              <p className="text-foreground leading-relaxed mb-3">
+              <p className="text-foreground leading-relaxed mb-4 text-base">
                 {thought.content}
               </p>
 
@@ -231,47 +273,63 @@ const Thoughts = () => {
               <Tags 
                 tags={thought.tags}
                 mentions={thought.mentions}
-                className="mb-3"
+                className="mb-4"
                 onTagClick={(tag) => console.log('Tag clicked:', tag)}
                 onMentionClick={(mention) => console.log('Mention clicked:', mention)}
               />
 
               {/* Actions */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-6">
-                  <button
+              <div className="flex items-center justify-between pt-4 border-t border-border/20">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => toggleLike(thought.id)}
                     className={cn(
-                      "flex items-center gap-1 p-1 rounded-lg transition-all duration-300 hover:scale-110",
+                      "rounded-full gap-1.5 transition-all duration-300 hover:scale-105",
                       thought.engagement.isLiked 
-                        ? "text-red-500" 
-                        : "text-muted-foreground hover:text-red-500"
+                        ? "text-red-500 hover:text-red-600 bg-red-500/10 hover:bg-red-500/20" 
+                        : "text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
                     )}
                   >
                     <Heart 
-                      size={16} 
+                      size={18} 
                       className={cn(
                         "transition-all duration-300",
-                        thought.engagement.isLiked && "fill-current"
+                        thought.engagement.isLiked && "fill-current animate-pulse"
                       )}
                     />
-                    <span className="text-xs font-medium">{thought.engagement.likes}</span>
-                  </button>
+                    <span className="text-xs font-semibold">{thought.engagement.likes}</span>
+                  </Button>
                   
-                  <button className="flex items-center gap-1 p-1 rounded-lg text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-110">
-                    <MessageCircle size={16} />
-                    <span className="text-xs font-medium">{thought.engagement.comments}</span>
-                  </button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleComment(thought.id)}
+                    className="rounded-full gap-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-105"
+                  >
+                    <MessageCircle size={18} />
+                    <span className="text-xs font-semibold">{thought.engagement.comments}</span>
+                  </Button>
                   
-                  <button className="flex items-center gap-1 p-1 rounded-lg text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-110">
-                    <Share size={16} />
-                    <span className="text-xs font-medium">{thought.engagement.shares}</span>
-                  </button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleShare(thought.id)}
+                    className="rounded-full gap-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-105"
+                  >
+                    <Share size={18} />
+                    <span className="text-xs font-semibold">{thought.engagement.shares}</span>
+                  </Button>
                 </div>
                 
-                <button className="p-1 rounded-lg text-muted-foreground hover:text-gold transition-all duration-300 hover:scale-110">
-                  <Zap size={16} />
-                </button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10 transition-all duration-300 hover:scale-110"
+                >
+                  <Zap size={18} />
+                </Button>
               </div>
             </div>
           ))}

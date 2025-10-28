@@ -2,9 +2,11 @@ import { useState, useRef, useEffect } from "react";
 import { Heart, MessageCircle, Share, Music, MoreHorizontal, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/hooks/useAppState";
+import { useToast } from "@/hooks/use-toast";
 
 const Clips = () => {
   const { clips, updateClipLike, updateClipComment, updateClipShare, loadMoreClips } = useAppState();
+  const { toast } = useToast();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -70,10 +72,18 @@ const Clips = () => {
 
   const handleComment = (clipId: string) => {
     updateClipComment(clipId);
+    toast({
+      title: "Comment Added",
+      description: "Your comment has been posted",
+    });
   };
 
   const handleShare = (clipId: string) => {
     updateClipShare(clipId);
+    toast({
+      title: "Clip Shared",
+      description: "Clip has been shared successfully",
+    });
   };
 
   return (
