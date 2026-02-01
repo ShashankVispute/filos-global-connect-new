@@ -1,18 +1,43 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info, Baby } from "lucide-react";
 import { useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onEnterKidsMode?: () => void;
 }
 
-const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
+const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalProps) => {
   const [activeSection, setActiveSection] = useState<'main' | 'liked' | 'saved'>('main');
   const { likedPosts, savedPosts } = useAppState();
+  const { toggleKidsMode } = useKidsMode();
+  const { toast } = useToast();
+
+  const handleEnterKidsMode = () => {
+    toggleKidsMode();
+    toast({
+      title: "🌈 Kids Mode Activated!",
+      description: "Entering a safe and fun environment for kids",
+    });
+    onOpenChange(false);
+    if (onEnterKidsMode) {
+      onEnterKidsMode();
+    }
+  };
 
   const settingsOptions = [
+    {
+      id: 'kidsmode',
+      icon: Baby,
+      title: 'Kids Mode',
+      description: 'Safe environment for children',
+      color: 'text-pink-500',
+      action: handleEnterKidsMode
+    },
     {
       id: 'liked',
       icon: Heart,
@@ -128,11 +153,15 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
             <button
               key={option.id}
               onClick={() => {
-                if (option.id === 'liked' || option.id === 'saved') {
+                if (option.action) {
+                  option.action();
+                } else if (option.id === 'liked' || option.id === 'saved') {
                   setActiveSection(option.id);
                 }
               }}
-              className="w-full flex items-center gap-4 p-4 hover:bg-muted rounded-lg transition-colors border border-border/50"
+              className={`w-full flex items-center gap-4 p-4 hover:bg-muted rounded-lg transition-colors border border-border/50 ${
+                option.id === 'kidsmode' ? 'bg-gradient-to-r from-pink-50 to-purple-50 dark:from-pink-900/20 dark:to-purple-900/20 border-pink-200 dark:border-pink-800' : ''
+              }`}
             >
               <div className={`w-10 h-10 rounded-full flex items-center justify-center bg-muted ${option.color}`}>
                 <Icon size={20} />
@@ -141,6 +170,9 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
                 <h3 className="font-medium text-sm">{option.title}</h3>
                 <p className="text-xs text-muted-foreground">{option.description}</p>
               </div>
+              {option.id === 'kidsmode' && (
+                <span className="text-xl">🌈</span>
+              )}
             </button>
           );
         })}
@@ -159,6 +191,9 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
             <Settings size={20} />
             Settings
           </DialogTitle>
+          <DialogDescription>
+            Manage your account settings and preferences
+          </DialogDescription>
         </DialogHeader>
         
         <div className="flex-1 overflow-y-auto">

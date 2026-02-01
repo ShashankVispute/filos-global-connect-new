@@ -1,7 +1,8 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Globe, TrendingUp, MapPin, Users, Search } from "lucide-react";
 import { useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
+import { useToast } from "@/hooks/use-toast";
 
 interface GlobalModalProps {
   open: boolean;
@@ -12,6 +13,7 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const { posts } = useAppState();
+  const { toast } = useToast();
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -25,6 +27,13 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
     } else {
       setSearchResults([]);
     }
+  };
+
+  const handleFeatureClick = (title: string) => {
+    toast({
+      title: `🌍 ${title}`,
+      description: "This feature is coming soon!",
+    });
   };
 
   const globalFeatures = [
@@ -59,6 +68,9 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
             <Globe size={20} />
             Global Search & Features
           </DialogTitle>
+          <DialogDescription>
+            Search for posts, users, and discover global content
+          </DialogDescription>
         </DialogHeader>
         
         {/* Search Bar */}
@@ -103,7 +115,7 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
               {globalFeatures.map((feature) => {
                 const Icon = feature.icon;
                 return (
-                  <div key={feature.id} className="flex items-center gap-4 p-4 hover:bg-muted rounded-lg transition-colors cursor-pointer border border-border/50">
+                  <div key={feature.id} onClick={() => handleFeatureClick(feature.title)} className="flex items-center gap-4 p-4 hover:bg-muted rounded-lg transition-colors cursor-pointer border border-border/50">
                     <div className="w-12 h-12 bg-gradient-primary rounded-full flex items-center justify-center">
                       <Icon size={20} className="text-primary-foreground" />
                     </div>

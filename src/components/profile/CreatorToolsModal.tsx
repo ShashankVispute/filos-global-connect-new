@@ -1,6 +1,7 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sparkles, BarChart3, Video, Calendar, Users, Zap, Award, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface CreatorToolsModalProps {
   open: boolean;
@@ -9,6 +10,7 @@ interface CreatorToolsModalProps {
 
 const CreatorToolsModal = ({ open, onOpenChange }: CreatorToolsModalProps) => {
   const [selectedTool, setSelectedTool] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const tools = [
     {
@@ -154,6 +156,9 @@ const CreatorToolsModal = ({ open, onOpenChange }: CreatorToolsModalProps) => {
             <Sparkles size={20} />
             Creator Tools
           </DialogTitle>
+          <DialogDescription>
+            Manage your content and track your performance
+          </DialogDescription>
         </DialogHeader>
         
         <div className="flex-1 overflow-y-auto">
