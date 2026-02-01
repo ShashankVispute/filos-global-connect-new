@@ -1,5 +1,7 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bell, Heart, MessageCircle, UserPlus } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Bell, Heart, MessageCircle, UserPlus, Check } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface NotificationsModalProps {
   open: boolean;
@@ -7,14 +9,16 @@ interface NotificationsModalProps {
 }
 
 const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => {
-  const notifications = [
+  const { toast } = useToast();
+  const [notifications, setNotifications] = useState([
     {
       id: '1',
       type: 'like',
       user: 'sarah_dev',
       action: 'liked your post',
       time: '2m ago',
-      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b793?w=40&h=40&fit=crop'
+      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b793?w=40&h=40&fit=crop',
+      read: false
     },
     {
       id: '2',
@@ -22,7 +26,8 @@ const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => 
       user: 'alex_photo',
       action: 'commented on your photo',
       time: '5m ago',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop'
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop',
+      read: false
     },
     {
       id: '3',
@@ -30,9 +35,28 @@ const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => 
       user: 'mike_travels',
       action: 'started following you',
       time: '1h ago',
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop'
+      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop',
+      read: true
     }
-  ];
+  ]);
+
+  const handleNotificationClick = (id: string) => {
+    setNotifications(prev => prev.map(n => 
+      n.id === id ? { ...n, read: true } : n
+    ));
+    toast({
+      title: "Notification viewed",
+      description: "Opening notification details...",
+    });
+  };
+
+  const markAllAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    toast({
+      title: "✓ All notifications marked as read",
+      description: "Your notification inbox is now clear",
+    });
+  };
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -47,19 +71,46 @@ const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => 
     }
   };
 
+  const unreadCount = notifications.filter(n => !n.read).length;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Bell size={20} />
-            Notifications
+          <DialogTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell size={20} />
+              Notifications
+              {unreadCount > 0 && (
+                <span className="bg-destructive text-destructive-foreground text-xs px-2 py-0.5 rounded-full">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
+            {unreadCount > 0 && (
+              <button 
+                onClick={markAllAsRead}
+                className="text-sm text-primary hover:underline flex items-center gap-1"
+              >
+                <Check size={14} />
+                Mark all read
+              </button>
+            )}
           </DialogTitle>
+          <DialogDescription>
+            Stay updated with your activity
+          </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="space-y-2">
           {notifications.map((notification) => (
-            <div key={notification.id} className="flex items-center gap-3 p-3 hover:bg-muted rounded-lg transition-colors cursor-pointer">
+            <div 
+              key={notification.id} 
+              onClick={() => handleNotificationClick(notification.id)}
+              className={`flex items-center gap-3 p-3 hover:bg-muted rounded-lg transition-colors cursor-pointer ${
+                !notification.read ? 'bg-primary/5 border-l-2 border-primary' : ''
+              }`}
+            >
               <img
                 src={notification.avatar}
                 alt={notification.user}
@@ -73,6 +124,9 @@ const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => 
                 <p className="text-sm text-muted-foreground">{notification.action}</p>
                 <p className="text-xs text-muted-foreground">{notification.time}</p>
               </div>
+              {!notification.read && (
+                <div className="w-2 h-2 bg-primary rounded-full"></div>
+              )}
             </div>
           ))}
         </div>

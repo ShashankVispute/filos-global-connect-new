@@ -1,10 +1,11 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Camera } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface EditProfileModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ interface EditProfileModalProps {
 }
 
 const EditProfileModal = ({ open, onOpenChange, user }: EditProfileModalProps) => {
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     displayName: user.displayName,
     username: user.username,
@@ -27,8 +29,10 @@ const EditProfileModal = ({ open, onOpenChange, user }: EditProfileModalProps) =
   });
 
   const handleSave = () => {
-    // Save profile changes
-    console.log('Saving profile:', formData);
+    toast({
+      title: "✓ Profile Updated",
+      description: "Your profile changes have been saved",
+    });
     onOpenChange(false);
   };
 
@@ -37,6 +41,9 @@ const EditProfileModal = ({ open, onOpenChange, user }: EditProfileModalProps) =
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Profile</DialogTitle>
+          <DialogDescription>
+            Update your profile information
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
