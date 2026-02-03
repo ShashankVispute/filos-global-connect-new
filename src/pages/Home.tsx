@@ -2,12 +2,13 @@ import { useState } from "react";
 import Header from "@/components/layout/Header";
 import StoryCircle from "@/components/common/StoryCircle";
 import PostCard from "@/components/feed/PostCard";
-import { mockStories } from "@/data/mockData";
 import { useAppState } from "@/hooks/useAppState";
+import { useStories } from "@/contexts/StoriesContext";
 
 const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
   const { posts, loadMorePosts } = useAppState();
+  const { userStories } = useStories();
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -23,13 +24,13 @@ const Home = () => {
       <div className="glass border-b border-border/20 animate-slide-up">
         <div className="flex gap-4 px-4 py-4 overflow-x-auto scrollbar-hide">
           <StoryCircle isAddStory />
-          {mockStories.map((story, index) => (
+          {userStories.map((userStory, index) => (
             <div
-              key={story.id}
+              key={userStory.id}
               className="animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <StoryCircle story={story} />
+              <StoryCircle userId={userStory.id} />
             </div>
           ))}
         </div>
