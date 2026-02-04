@@ -1,14 +1,23 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Header from "@/components/layout/Header";
 import StoryCircle from "@/components/common/StoryCircle";
 import PostCard from "@/components/feed/PostCard";
 import { useAppState } from "@/hooks/useAppState";
 import { useStories } from "@/contexts/StoriesContext";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { filterPostsForKids } from "@/utils/contentFilter";
 
 const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
   const { posts, loadMorePosts } = useAppState();
   const { userStories } = useStories();
+  const { isKidsModeActive } = useKidsMode();
+
+  // Filter posts for kids mode
+  const displayPosts = useMemo(() => {
+    if (!isKidsModeActive) return posts;
+    return filterPostsForKids(posts);
+  }, [posts, isKidsModeActive]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -45,7 +54,7 @@ const Home = () => {
         )}
         
         <div className="space-y-2">
-          {posts.map((post, index) => (
+          {displayPosts.map((post, index) => (
             <div 
               key={post.id}
               className="animate-fade-in"

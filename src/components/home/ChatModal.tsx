@@ -51,7 +51,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const [clearChatDialogOpen, setClearChatDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -83,10 +83,6 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
 
     sendMessage(selectedConversation.id, messageInput);
     setMessageInput('');
-    
-    // Simulate typing indicator
-    setIsTyping(true);
-    setTimeout(() => setIsTyping(false), 2000 + Math.random() * 2000);
   };
 
   const handleEditName = (conversationId: string, newName: string) => {
@@ -165,28 +161,36 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     });
   };
 
-  const formatTime = (date: Date) => {
+  // Helper to safely get Date object
+  const ensureDate = (date: Date | string | number): Date => {
+    if (date instanceof Date) return date;
+    return new Date(date);
+  };
+
+  const formatTime = (date: Date | string | number) => {
+    const dateObj = ensureDate(date);
     const now = new Date();
-    const diff = now.getTime() - date.getTime();
+    const diff = now.getTime() - dateObj.getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     
     if (minutes < 1) return 'now';
     if (minutes < 60) return `${minutes}m`;
     if (hours < 24) return `${hours}h`;
-    return date.toLocaleDateString();
+    return dateObj.toLocaleDateString();
   };
 
-  const formatLastSeen = (date?: Date) => {
+  const formatLastSeen = (date?: Date | string | number) => {
     if (!date) return '';
+    const dateObj = ensureDate(date);
     const now = new Date();
-    const diff = now.getTime() - date.getTime();
+    const diff = now.getTime() - dateObj.getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     
     if (minutes < 60) return `Last seen ${minutes}m ago`;
     if (hours < 24) return `Last seen ${hours}h ago`;
-    return `Last seen ${date.toLocaleDateString()}`;
+    return `Last seen ${dateObj.toLocaleDateString()}`;
   };
 
   // Filter conversations
@@ -223,6 +227,9 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                   src={selectedConversation.avatar}
                   alt={selectedConversation.user}
                   className="w-10 h-10 rounded-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/placeholder.svg';
+                  }}
                 />
                 {selectedConversation.isOnline && (
                   <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
@@ -349,7 +356,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                         : 'bg-muted text-foreground rounded-bl-md'
                     )}
                   >
-                    <p className="text-sm break-words">{message.text}</p>
+                    <p className="text-sm break-words">{typeof message.text === 'string' ? message.text : String(message.text || '')}</p>
                     <div className={cn(
                       "flex items-center gap-1 mt-1",
                       message.sender === 'me' ? 'justify-end' : 'justify-start'
@@ -361,14 +368,20 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                         {formatTime(message.timestamp)}
                       </span>
                       {message.sender === 'me' && (
-                        <CheckCheck size={14} className="text-primary-foreground/70" />
+                        message.isRead ? (
+                          <CheckCheck size={14} className="text-blue-400" />
+                        ) : message.isDelivered ? (
+                          <CheckCheck size={14} className="text-primary-foreground/70" />
+                        ) : (
+                          <Check size={14} className="text-primary-foreground/70" />
+                        )
                       )}
                     </div>
                   </div>
                 </div>
               ))
             )}
-            {isTyping && (
+            {selectedConversation?.isTyping && (
               <div className="flex justify-start">
                 <div className="bg-muted rounded-2xl px-4 py-3 rounded-bl-md">
                   <div className="flex gap-1">
@@ -500,6 +513,9 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                         src={conversation.avatar}
                         alt={conversation.user}
                         className="w-12 h-12 rounded-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/placeholder.svg';
+                        }}
                       />
                       {conversation.isOnline && (
                         <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />

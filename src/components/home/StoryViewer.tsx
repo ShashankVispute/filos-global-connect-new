@@ -207,6 +207,9 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
             onTouchEnd={() => setIsPaused(false)}
             onMouseDown={() => setIsPaused(true)}
             onMouseUp={() => setIsPaused(false)}
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = '/placeholder.svg';
+            }}
           />
 
           {/* Touch navigation areas */}
