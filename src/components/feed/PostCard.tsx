@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Heart, MessageCircle, Share, MoreHorizontal, Play, Bookmark } from "lucide-react";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,9 @@ const PostCard = ({ post }: PostCardProps) => {
               src={post.author.avatar}
               alt={post.author.username}
               className="w-11 h-11 rounded-full border-2 border-primary/20 object-cover transition-all duration-300 group-hover:border-primary/50"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/placeholder.svg';
+              }}
             />
             <div className="absolute inset-0 rounded-full bg-gradient-primary opacity-0 group-hover:opacity-10 transition-opacity duration-300"></div>
           </div>
@@ -126,6 +130,9 @@ const PostCard = ({ post }: PostCardProps) => {
           src={post.content.media[0]}
           alt="Post content"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = '/placeholder.svg';
+          }}
         />
         {post.content.media.length > 1 && (
           <div className="absolute top-3 right-3 glass text-white text-xs px-3 py-1.5 rounded-full font-medium">

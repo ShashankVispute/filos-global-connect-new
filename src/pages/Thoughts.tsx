@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Heart, MessageCircle, Share, MoreHorizontal, Zap, Send } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { isContentSafeForKids } from "@/utils/contentFilter";
 
 interface Thought {
   id: string;
@@ -84,8 +86,15 @@ const mockThoughts: Thought[] = [
 
 const Thoughts = () => {
   const { toast } = useToast();
+  const { isKidsModeActive } = useKidsMode();
   const [newThought, setNewThought] = useState("");
   const [thoughts, setThoughts] = useState(mockThoughts);
+
+  // Filter thoughts for kids mode
+  const displayThoughts = useMemo(() => {
+    if (!isKidsModeActive) return thoughts;
+    return thoughts.filter(thought => isContentSafeForKids(thought.content));
+  }, [thoughts, isKidsModeActive]);
 
   const handlePost = () => {
     if (!newThought.trim()) return;
@@ -188,6 +197,9 @@ const Thoughts = () => {
               src="https://images.unsplash.com/photo-1494790108755-2616b612b5cc?w=150&h=150&fit=crop&crop=face"
               alt="Your avatar"
               className="w-12 h-12 rounded-full ring-2 ring-primary/20"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/placeholder.svg';
+              }}
             />
             <div className="flex-1">
               <textarea
@@ -231,7 +243,7 @@ const Thoughts = () => {
 
         {/* Thoughts Feed */}
         <div className="space-y-5">
-          {thoughts.map((thought, index) => (
+          {displayThoughts.map((thought, index) => (
             <div
               key={thought.id}
               className="glass border border-border/20 rounded-3xl p-5 shadow-soft hover:shadow-medium transition-all duration-300 animate-fade-in group"
@@ -244,6 +256,9 @@ const Thoughts = () => {
                     src={thought.author.avatar}
                     alt={thought.author.username}
                     className="w-11 h-11 rounded-full ring-2 ring-primary/10 group-hover:ring-primary/30 transition-all"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/placeholder.svg';
+                    }}
                   />
                   <div>
                     <div className="flex items-center gap-2">

@@ -1,12 +1,22 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Heart, MessageCircle, Share, Music, MoreHorizontal, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/hooks/useAppState";
 import { useToast } from "@/hooks/use-toast";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { isContentSafeForKids } from "@/utils/contentFilter";
 
 const Clips = () => {
-  const { clips, updateClipLike, updateClipComment, updateClipShare, loadMoreClips } = useAppState();
+  const { clips: allClips, updateClipLike, updateClipComment, updateClipShare, loadMoreClips } = useAppState();
   const { toast } = useToast();
+  const { isKidsModeActive } = useKidsMode();
+  
+  // Filter clips for kids mode
+  const clips = useMemo(() => {
+    if (!isKidsModeActive) return allClips;
+    return allClips.filter(clip => isContentSafeForKids(clip.caption));
+  }, [allClips, isKidsModeActive]);
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -128,6 +138,9 @@ const Clips = () => {
                 src={clip.thumbnail}
                 alt="Clip thumbnail"
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/placeholder.svg';
+                }}
               />
               {/* Video placeholder - in real app this would be a video element */}
               <div className="absolute inset-0 bg-black/20" />
@@ -158,6 +171,9 @@ const Clips = () => {
                     src={clip.author.avatar}
                     alt={clip.author.username}
                     className="w-12 h-12 rounded-full border-2 border-white"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/placeholder.svg';
+                    }}
                   />
                   {clip.author.verified && (
                     <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-primary rounded-full flex items-center justify-center">

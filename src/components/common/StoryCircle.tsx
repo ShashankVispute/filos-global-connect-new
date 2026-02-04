@@ -101,6 +101,9 @@ const StoryCircle = ({ userId, isAddStory = false, className }: StoryCircleProps
               src={userStory.user.avatar}
               alt={userStory.user.username}
               className="w-full h-full rounded-full border-2 border-background object-cover transition-transform duration-300 group-hover:scale-105"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/placeholder.svg';
+              }}
             />
           </div>
           {!userStory.hasViewed && (
