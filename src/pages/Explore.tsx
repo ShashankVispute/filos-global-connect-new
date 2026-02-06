@@ -1,11 +1,20 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Search, Filter, TrendingUp, MapPin, Users, Hash } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { mockTrendingTopics, mockLanguages } from "@/data/mockData";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { isContentSafeForKids } from "@/utils/contentFilter";
 
 const Explore = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("trending");
+  const { isKidsModeActive } = useKidsMode();
+
+  // Filter trending topics for kids mode
+  const filteredTrendingTopics = useMemo(() => {
+    if (!isKidsModeActive) return mockTrendingTopics;
+    return mockTrendingTopics.filter(topic => isContentSafeForKids(topic.tag));
+  }, [isKidsModeActive]);
 
   const filters = [
     { id: "trending", label: "Trending", icon: TrendingUp },
@@ -71,7 +80,7 @@ const Explore = () => {
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-foreground">Trending in India</h2>
             <div className="space-y-3">
-              {mockTrendingTopics.map((topic, index) => (
+              {filteredTrendingTopics.map((topic, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-card rounded-xl border border-border hover:shadow-sm transition-all">
                   <div>
                     <div className="font-medium text-foreground">{topic.tag}</div>

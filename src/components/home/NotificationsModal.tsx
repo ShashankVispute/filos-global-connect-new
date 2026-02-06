@@ -1,7 +1,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Bell, Heart, MessageCircle, UserPlus, Check } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { isContentSafeForKids } from "@/utils/contentFilter";
 
 interface NotificationsModalProps {
   open: boolean;
@@ -10,6 +12,7 @@ interface NotificationsModalProps {
 
 const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => {
   const { toast } = useToast();
+  const { isKidsModeActive } = useKidsMode();
   const [notifications, setNotifications] = useState([
     {
       id: '1',
@@ -71,7 +74,13 @@ const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => 
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  // Filter notifications for kids mode
+  const displayNotifications = useMemo(() => {
+    if (!isKidsModeActive) return notifications;
+    return notifications.filter(n => isContentSafeForKids(n.action) && isContentSafeForKids(n.user));
+  }, [notifications, isKidsModeActive]);
+
+  const unreadCount = displayNotifications.filter(n => !n.read).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -103,7 +112,7 @@ const NotificationsModal = ({ open, onOpenChange }: NotificationsModalProps) => 
         </DialogHeader>
         
         <div className="space-y-2">
-          {notifications.map((notification) => (
+          {displayNotifications.map((notification) => (
             <div 
               key={notification.id} 
               onClick={() => handleNotificationClick(notification.id)}

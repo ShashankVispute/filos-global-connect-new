@@ -1,6 +1,9 @@
+import { useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MessageCircle, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { isContentSafeForKids } from "@/utils/contentFilter";
 
 interface MessagesModalProps {
   open: boolean;
@@ -8,7 +11,9 @@ interface MessagesModalProps {
 }
 
 const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
-  const conversations = [
+  const { isKidsModeActive } = useKidsMode();
+  
+  const allConversations = [
     {
       id: '1',
       user: 'sarah_dev',
@@ -34,6 +39,12 @@ const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop'
     }
   ];
+
+  // Filter conversations for kids mode
+  const conversations = useMemo(() => {
+    if (!isKidsModeActive) return allConversations;
+    return allConversations.filter(conv => isContentSafeForKids(conv.lastMessage));
+  }, [isKidsModeActive]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

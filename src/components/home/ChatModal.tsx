@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, Send, MoreVertical, Heart, Edit2, Trash2, BellOff, Bell, UserX, Image as ImageIcon, Mic, Search, Check, CheckCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { isContentSafeForKids, sanitizeForKids } from "@/utils/contentFilter";
 
 interface ChatModalProps {
   open: boolean;
@@ -31,8 +33,9 @@ interface ChatModalProps {
 
 const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const { toast } = useToast();
+  const { isKidsModeActive } = useKidsMode();
   const { 
-    conversations, 
+    conversations: allConversations, 
     sendMessage, 
     toggleVirtualFriend, 
     editDisplayName, 
@@ -54,6 +57,15 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Apply kids mode filter to conversations - filter messages with unsafe content
+  const conversations = useMemo(() => {
+    if (!isKidsModeActive) return allConversations;
+    return allConversations.map(conv => ({
+      ...conv,
+      messages: conv.messages.filter(msg => isContentSafeForKids(msg.text))
+    }));
+  }, [allConversations, isKidsModeActive]);
 
   // Sync selected conversation with context
   useEffect(() => {

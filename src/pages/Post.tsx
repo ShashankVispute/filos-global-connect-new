@@ -1,14 +1,23 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useMemo } from "react";
 import Header from "@/components/layout/Header";
 import { useAppState } from "@/hooks/useAppState";
 import { Heart, MessageCircle, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useKidsMode } from "@/contexts/KidsModeContext";
+import { filterPostsForKids } from "@/utils/contentFilter";
 
 const Post = () => {
-  const { posts, loadMorePosts, updatePostLike, updatePostComment, updatePostShare } = useAppState();
+  const { posts: allPosts, loadMorePosts, updatePostLike, updatePostComment, updatePostShare } = useAppState();
   const { toast } = useToast();
+  const { isKidsModeActive } = useKidsMode();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [selectedPost, setSelectedPost] = useState<string | null>(null);
+
+  // Filter posts for kids mode
+  const posts = useMemo(() => {
+    if (!isKidsModeActive) return allPosts;
+    return filterPostsForKids(allPosts);
+  }, [allPosts, isKidsModeActive]);
 
   useEffect(() => {
     const handleScroll = () => {
