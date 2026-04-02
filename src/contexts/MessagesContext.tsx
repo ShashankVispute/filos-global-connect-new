@@ -1,5 +1,11 @@
-import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, ReactNode, useCallback } from 'react';
+import { useConversations, useConversationMessages, CURRENT_USER_ID, type ConversationWithDetails, type DbMessage } from '@/hooks/useRealtimeMessages';
+import { supabase } from '@/integrations/supabase/client';
 
+export { CURRENT_USER_ID };
+export type { ConversationWithDetails, DbMessage };
+
+// Legacy types kept for backward compatibility
 export interface Message {
   id: string;
   text: string;
@@ -27,6 +33,13 @@ export interface Conversation {
 }
 
 interface MessagesContextType {
+  // New real-time data
+  dbConversations: ConversationWithDetails[];
+  dbLoading: boolean;
+  totalUnread: number;
+  refetchConversations: () => void;
+  
+  // Legacy interface (mapped from DB)
   conversations: Conversation[];
   unreadCount: number;
   sendMessage: (conversationId: string, text: string, type?: 'text' | 'image' | 'voice', mediaUrl?: string) => void;
@@ -51,298 +64,119 @@ export const useMessages = () => {
   return context;
 };
 
-// Helper to ensure dates are Date objects
-const ensureDate = (date: Date | string | number): Date => {
-  if (date instanceof Date) return date;
-  return new Date(date);
-};
-
-// Helper to safely parse stored conversations
-const parseStoredConversations = (data: string | null): Conversation[] | null => {
-  if (!data) return null;
-  try {
-    const parsed = JSON.parse(data);
-    return parsed.map((conv: Conversation) => ({
-      ...conv,
-      lastSeen: conv.lastSeen ? new Date(conv.lastSeen) : undefined,
-      messages: conv.messages.map((msg: Message) => ({
-        ...msg,
-        text: typeof msg.text === 'string' ? msg.text : String(msg.text || ''),
-        timestamp: new Date(msg.timestamp)
-      }))
-    }));
-  } catch {
-    return null;
-  }
-};
-
 interface MessagesProviderProps {
   children: ReactNode;
 }
 
-const initialConversations: Conversation[] = [
-  {
-    id: '1',
-    user: 'sarah_dev',
-    displayName: 'Sarah Dev',
-    avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b793?w=100&h=100&fit=crop&crop=face',
-    isVirtualFriend: true,
-    isMuted: false,
-    isBlocked: false,
-    isOnline: true,
-    unreadCount: 1,
-    messages: [
-      { id: '1', text: 'Hey! How are you doing?', sender: 'other', timestamp: new Date(Date.now() - 120000), type: 'text', isRead: true, isDelivered: true },
-      { id: '2', text: "I'm doing great! Thanks for asking 😊", sender: 'me', timestamp: new Date(Date.now() - 60000), type: 'text', isRead: true, isDelivered: true },
-      { id: '3', text: "That's awesome! Want to hang out this weekend?", sender: 'other', timestamp: new Date(Date.now() - 30000), type: 'text', isRead: false, isDelivered: true },
-    ]
-  },
-  {
-    id: '2',
-    user: 'alex_photo',
-    displayName: 'Alex Photo',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
-    isVirtualFriend: false,
-    isMuted: false,
-    isBlocked: false,
-    isOnline: false,
-    lastSeen: new Date(Date.now() - 1800000),
-    unreadCount: 0,
-    messages: [
-      { id: '1', text: 'Great shot! 📸', sender: 'other', timestamp: new Date(Date.now() - 3600000), type: 'text', isRead: true, isDelivered: true },
-      { id: '2', text: 'Thanks! I was experimenting with lighting', sender: 'me', timestamp: new Date(Date.now() - 3500000), type: 'text', isRead: true, isDelivered: true },
-    ]
-  },
-  {
-    id: '3',
-    user: 'mike_travels',
-    displayName: 'Mike Travels',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face',
-    isVirtualFriend: false,
-    isMuted: false,
-    isBlocked: false,
-    isOnline: true,
-    unreadCount: 1,
-    messages: [
-      { id: '1', text: 'Thanks for following!', sender: 'other', timestamp: new Date(Date.now() - 10800000), type: 'text', isRead: false, isDelivered: true },
-    ]
-  },
-  {
-    id: '4',
-    user: 'priya_art',
-    displayName: 'Priya Art',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face',
-    isVirtualFriend: true,
-    isMuted: false,
-    isBlocked: false,
-    isOnline: false,
-    lastSeen: new Date(Date.now() - 7200000),
-    unreadCount: 0,
-    messages: [
-      { id: '1', text: 'Your artwork is amazing!', sender: 'me', timestamp: new Date(Date.now() - 86400000), type: 'text', isRead: true, isDelivered: true },
-      { id: '2', text: 'Thank you so much! 🎨', sender: 'other', timestamp: new Date(Date.now() - 82800000), type: 'text', isRead: true, isDelivered: true },
-    ]
-  }
-];
+// Map DB conversations to legacy format for backward compatibility
+function mapToLegacy(dbConvs: ConversationWithDetails[]): Conversation[] {
+  return dbConvs.map(conv => {
+    const other = conv.otherUser;
+    return {
+      id: conv.id,
+      user: other?.username || conv.title || 'Unknown',
+      displayName: conv.is_group ? (conv.title || 'Group Chat') : (other?.display_name || 'Unknown'),
+      avatar: other?.avatar_url || '/placeholder.svg',
+      isVirtualFriend: false,
+      isMuted: false,
+      isBlocked: false,
+      isOnline: other?.is_online || false,
+      lastSeen: other?.last_seen ? new Date(other.last_seen) : undefined,
+      messages: [], // Messages are loaded separately per conversation
+      unreadCount: conv.unreadCount,
+      isTyping: false,
+    };
+  });
+}
 
 export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) => {
-  const [conversations, setConversations] = useState<Conversation[]>(() => {
-    const stored = parseStoredConversations(localStorage.getItem('filos_conversations'));
-    return stored || initialConversations;
-  });
+  const { conversations: dbConversations, loading: dbLoading, totalUnread, refetch: refetchConversations } = useConversations();
 
-  // Persist conversations to localStorage
-  useEffect(() => {
-    localStorage.setItem('filos_conversations', JSON.stringify(conversations));
-  }, [conversations]);
+  const legacyConversations = mapToLegacy(dbConversations);
 
-  // Calculate unread count
-  const unreadCount = conversations.reduce((acc, conv) => acc + conv.unreadCount, 0);
-
-  const sendMessage = useCallback((conversationId: string, text: string, type: 'text' | 'image' | 'voice' = 'text', mediaUrl?: string) => {
-    // Ensure text is a string
-    const safeText = typeof text === 'string' ? text : String(text || '');
+  const sendMessage = useCallback(async (conversationId: string, text: string, type: 'text' | 'image' | 'voice' = 'text', mediaUrl?: string) => {
+    if (!text.trim()) return;
     
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      text: safeText,
-      sender: 'me',
-      timestamp: new Date(),
-      type,
-      mediaUrl,
-      isDelivered: false,
-      isRead: false
-    };
+    await supabase.from('messages').insert({
+      conversation_id: conversationId,
+      sender_id: CURRENT_USER_ID,
+      content: text.trim(),
+      message_type: type,
+      media_url: mediaUrl || null,
+      status: 'sent',
+    });
 
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, messages: [...conv.messages, newMessage], unreadCount: 0 }
-        : conv
-    ));
+    await supabase
+      .from('conversations')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', conversationId);
 
-    // Simulate delivery after 500ms
-    setTimeout(() => {
-      setConversations(prev => prev.map(conv =>
-        conv.id === conversationId
-          ? {
-              ...conv,
-              messages: conv.messages.map(msg =>
-                msg.id === newMessage.id ? { ...msg, isDelivered: true } : msg
-              )
-            }
-          : conv
-      ));
-    }, 500);
+    refetchConversations();
+  }, [refetchConversations]);
 
-    // Simulate read receipt after 1s
-    setTimeout(() => {
-      setConversations(prev => prev.map(conv =>
-        conv.id === conversationId
-          ? {
-              ...conv,
-              messages: conv.messages.map(msg =>
-                msg.id === newMessage.id ? { ...msg, isRead: true } : msg
-              )
-            }
-          : conv
-      ));
-    }, 1000);
+  const toggleMute = useCallback(async (conversationId: string) => {
+    const { data } = await supabase
+      .from('conversation_participants')
+      .select('is_muted')
+      .eq('conversation_id', conversationId)
+      .eq('profile_id', CURRENT_USER_ID)
+      .single();
 
-    // Simulate typing indicator
-    setTimeout(() => {
-      setConversations(prev => prev.map(conv =>
-        conv.id === conversationId
-          ? { ...conv, isTyping: true }
-          : conv
-      ));
-    }, 1500);
-
-    // Simulate reply after 2-4 seconds for demo
-    const shouldReply = Math.random() > 0.3; // 70% chance of reply
-    if (shouldReply) {
-      const replyDelay = 2500 + Math.random() * 2000;
-      
-      setTimeout(() => {
-        const replies = [
-          "That's interesting! 🤔",
-          "I totally agree! 👍",
-          "Haha, nice one! 😄",
-          "Tell me more!",
-          "Sounds great! ✨",
-          "I love that idea! 💡",
-          "Thanks for sharing! 🙏",
-          "That's so cool! 🎉",
-          "I was thinking the same! 😊",
-          "Can't wait to hear more! 🌟"
-        ];
-        
-        const replyMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: replies[Math.floor(Math.random() * replies.length)],
-          sender: 'other',
-          timestamp: new Date(),
-          type: 'text',
-          isDelivered: true,
-          isRead: false
-        };
-
-        setConversations(prev => prev.map(conv =>
-          conv.id === conversationId
-            ? { 
-                ...conv, 
-                messages: [...conv.messages, replyMessage],
-                isTyping: false,
-                unreadCount: conv.unreadCount + 1
-              }
-            : conv
-        ));
-      }, replyDelay);
-    } else {
-      // Clear typing indicator if no reply
-      setTimeout(() => {
-        setConversations(prev => prev.map(conv =>
-          conv.id === conversationId
-            ? { ...conv, isTyping: false }
-            : conv
-        ));
-      }, 2500);
+    if (data) {
+      await supabase
+        .from('conversation_participants')
+        .update({ is_muted: !data.is_muted })
+        .eq('conversation_id', conversationId)
+        .eq('profile_id', CURRENT_USER_ID);
     }
-  }, []);
+    refetchConversations();
+  }, [refetchConversations]);
 
-  const toggleVirtualFriend = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, isVirtualFriend: !conv.isVirtualFriend }
-        : conv
-    ));
-  }, []);
+  const deleteConversation = useCallback(async (conversationId: string) => {
+    // Remove participant (conversation stays for other users)
+    await supabase
+      .from('conversation_participants')
+      .delete()
+      .eq('conversation_id', conversationId)
+      .eq('profile_id', CURRENT_USER_ID);
+    refetchConversations();
+  }, [refetchConversations]);
 
-  const editDisplayName = useCallback((conversationId: string, newName: string) => {
-    if (!newName.trim()) return;
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, displayName: newName }
-        : conv
-    ));
-  }, []);
+  const clearChat = useCallback(async (conversationId: string) => {
+    // For MVP, we mark all messages as read rather than deleting
+    await supabase
+      .from('conversation_participants')
+      .update({ last_read_at: new Date().toISOString() })
+      .eq('conversation_id', conversationId)
+      .eq('profile_id', CURRENT_USER_ID);
+    refetchConversations();
+  }, [refetchConversations]);
 
-  const toggleMute = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, isMuted: !conv.isMuted }
-        : conv
-    ));
-  }, []);
+  const markAsRead = useCallback(async (conversationId: string) => {
+    await supabase
+      .from('conversation_participants')
+      .update({ last_read_at: new Date().toISOString() })
+      .eq('conversation_id', conversationId)
+      .eq('profile_id', CURRENT_USER_ID);
+    refetchConversations();
+  }, [refetchConversations]);
 
-  const blockUser = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, isBlocked: true }
-        : conv
-    ));
-  }, []);
-
-  const deleteConversation = useCallback((conversationId: string) => {
-    setConversations(prev => prev.filter(conv => conv.id !== conversationId));
-  }, []);
-
-  const clearChat = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, messages: [], unreadCount: 0 }
-        : conv
-    ));
-  }, []);
-
-  const markAsRead = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? {
-            ...conv,
-            unreadCount: 0,
-            messages: conv.messages.map(msg =>
-              msg.sender === 'other' ? { ...msg, isRead: true } : msg
-            )
-          }
-        : conv
-    ));
-  }, []);
-
-  const setTypingStatus = useCallback((conversationId: string, isTyping: boolean) => {
-    setConversations(prev => prev.map(conv =>
-      conv.id === conversationId
-        ? { ...conv, isTyping }
-        : conv
-    ));
-  }, []);
-
-  const getConversation = useCallback((conversationId: string) => {
-    return conversations.find(conv => conv.id === conversationId);
-  }, [conversations]);
+  // Stubs for features that need more DB work
+  const toggleVirtualFriend = useCallback((_id: string) => {}, []);
+  const editDisplayName = useCallback((_id: string, _name: string) => {}, []);
+  const blockUser = useCallback((_id: string) => {}, []);
+  const setTypingStatus = useCallback((_id: string, _typing: boolean) => {}, []);
+  const getConversation = useCallback((id: string) => {
+    return legacyConversations.find(c => c.id === id);
+  }, [legacyConversations]);
 
   const value: MessagesContextType = {
-    conversations,
-    unreadCount,
+    dbConversations,
+    dbLoading,
+    totalUnread,
+    refetchConversations,
+    conversations: legacyConversations,
+    unreadCount: totalUnread,
     sendMessage,
     toggleVirtualFriend,
     editDisplayName,
@@ -352,7 +186,7 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
     clearChat,
     markAsRead,
     setTypingStatus,
-    getConversation
+    getConversation,
   };
 
   return (
