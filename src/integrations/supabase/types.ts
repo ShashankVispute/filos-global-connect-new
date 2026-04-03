@@ -142,6 +142,143 @@ export type Database = {
           },
         ]
       }
+      profile_interests: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          interest_key: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          interest_key: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          interest_key?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_interests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_status: {
+        Row: {
+          created_at: string
+          currently_doing: string | null
+          id: string
+          profile_id: string
+          status_emoji: string | null
+          status_text: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currently_doing?: string | null
+          id?: string
+          profile_id: string
+          status_emoji?: string | null
+          status_text?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currently_doing?: string | null
+          id?: string
+          profile_id?: string
+          status_emoji?: string | null
+          status_text?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_status_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_themes: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          theme_key: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          theme_key?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          theme_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_themes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_widgets: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_enabled: boolean
+          profile_id: string
+          widget_key: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_enabled?: boolean
+          profile_id: string
+          widget_key: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_enabled?: boolean
+          profile_id?: string
+          widget_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_widgets_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -180,6 +317,45 @@ export type Database = {
           username?: string
         }
         Relationships: []
+      }
+      top_friends: {
+        Row: {
+          created_at: string
+          display_order: number
+          friend_profile_id: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          friend_profile_id: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          friend_profile_id?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "top_friends_friend_profile_id_fkey"
+            columns: ["friend_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "top_friends_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
