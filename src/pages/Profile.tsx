@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Settings, Grid, Trophy, Users, Palette, Sparkles } from "lucide-react";
+import { Settings, Grid, Trophy, Users, Palette } from "lucide-react";
 import Header from "@/components/layout/Header";
 import UserStats from "@/components/profile/UserStats";
 import EditProfileModal from "@/components/profile/EditProfileModal";

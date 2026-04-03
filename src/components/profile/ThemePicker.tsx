@@ -1,4 +1,4 @@
-import { PROFILE_THEMES, ProfileTheme } from '@/hooks/useProfileData';
+import { PROFILE_THEMES } from '@/hooks/useProfileData';
 import { Check, Sparkles } from 'lucide-react';
 
 interface ThemePickerProps {

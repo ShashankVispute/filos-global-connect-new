@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ProfileStatus } from '@/hooks/useProfileData';
-import { Smile, Edit3, X, Check } from 'lucide-react';
+import { Edit3, X, Check } from 'lucide-react';
 
 const MOOD_EMOJIS = ['😊', '🔥', '😴', '🎉', '💪', '🤔', '😎', '🥰', '✨', '🎵', '📚', '🏃', '🍕', '🌙', '💻', '🎮'];
 
