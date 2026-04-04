@@ -1,6 +1,7 @@
 import { UserProfile } from '@/hooks/useUserProfile';
 import { INTEREST_OPTIONS } from '@/hooks/useProfileData';
 import { Play } from 'lucide-react';
+import { useState } from 'react';
 
 interface ProfileCurrentlyProps {
   profile: UserProfile;
@@ -8,7 +9,9 @@ interface ProfileCurrentlyProps {
 }
 
 const ProfileCurrently = ({ profile, interests }: ProfileCurrentlyProps) => {
+  const [showAllInterests, setShowAllInterests] = useState(false);
   const selectedInterests = INTEREST_OPTIONS.filter(o => interests.includes(o.key));
+  const interestsToRender = showAllInterests ? selectedInterests : selectedInterests.slice(0, 6);
 
   return (
     <div className="space-y-3">
@@ -17,7 +20,7 @@ const ProfileCurrently = ({ profile, interests }: ProfileCurrentlyProps) => {
         <div className="rounded-2xl bg-[hsl(50,90%,70%)] p-4">
           <p className="text-xs font-bold text-[hsl(50,30%,25%)] mb-2 lowercase">currently</p>
           <div className="flex flex-wrap gap-2">
-            {selectedInterests.slice(0, 6).map(opt => (
+            {interestsToRender.map(opt => (
               <span
                 key={opt.key}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[hsl(330,70%,75%)] text-[hsl(330,40%,20%)] border border-[hsl(330,60%,65%)]"
@@ -26,7 +29,12 @@ const ProfileCurrently = ({ profile, interests }: ProfileCurrentlyProps) => {
               </span>
             ))}
             {selectedInterests.length > 6 && (
-              <span className="text-xs text-[hsl(50,30%,35%)] self-center font-medium">show all</span>
+              <button
+                onClick={() => setShowAllInterests(prev => !prev)}
+                className="text-xs text-[hsl(50,30%,35%)] self-center font-medium underline"
+              >
+                {showAllInterests ? 'show less' : 'show all'}
+              </button>
             )}
           </div>
         </div>
