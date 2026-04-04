@@ -93,7 +93,23 @@ export const useProfileData = (profileId: string | null) => {
     if (themeRes.data) setTheme(themeRes.data.theme_key);
     if (interestsRes.data) setInterests(interestsRes.data.map(i => i.interest_key));
     if (statusRes.data) setStatus(statusRes.data as ProfileStatus);
-    if (widgetsRes.data) setWidgets(widgetsRes.data as ProfileWidget[]);
+
+    // Initialize default widgets if none exist
+    const DEFAULT_WIDGETS: ProfileWidget[] = [
+      { widget_key: 'music', is_enabled: true, display_order: 0 },
+      { widget_key: 'recent_posts', is_enabled: true, display_order: 1 },
+      { widget_key: 'badges', is_enabled: true, display_order: 2 },
+    ];
+
+    if (widgetsRes.data && widgetsRes.data.length > 0) {
+      setWidgets(widgetsRes.data as ProfileWidget[]);
+    } else {
+      setWidgets(DEFAULT_WIDGETS);
+      // Persist defaults
+      await supabase.from('profile_widgets').insert(
+        DEFAULT_WIDGETS.map(w => ({ profile_id: profileId, ...w }))
+      );
+    }
 
     // Fetch friend profiles
     if (friendsRes.data && friendsRes.data.length > 0) {
