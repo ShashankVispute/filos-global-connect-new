@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Settings, Share2, MoreHorizontal, Plus, Palette } from "lucide-react";
+import { Share2, MoreHorizontal, Plus, Palette } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
 import ProfileInfoCard from "@/components/profile/ProfileInfoCard";
