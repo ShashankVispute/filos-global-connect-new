@@ -7,7 +7,7 @@ import ProfileCurrently from "@/components/profile/ProfileCurrently";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import CreatePostModal from "@/components/profile/CreatePostModal";
 import StatusEditor from "@/components/profile/StatusEditor";
-import { useProfileData, PROFILE_THEMES } from "@/hooks/useProfileData";
+import { useProfileData } from "@/hooks/useProfileData";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
