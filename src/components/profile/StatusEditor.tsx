@@ -13,6 +13,14 @@ interface StatusEditorProps {
 const StatusEditor = ({ status, onSave, readOnly = false }: StatusEditorProps) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(status);
+
+  // Keep draft in sync when status changes externally
+  const statusKey = `${status.status_emoji}|${status.status_text}|${status.currently_doing}`;
+  const [prevKey, setPrevKey] = useState(statusKey);
+  if (statusKey !== prevKey && !editing) {
+    setDraft(status);
+    setPrevKey(statusKey);
+  }
   const [showEmojis, setShowEmojis] = useState(false);
 
   const handleSave = () => {
