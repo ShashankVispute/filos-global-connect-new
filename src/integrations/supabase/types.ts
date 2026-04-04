@@ -142,6 +142,59 @@ export type Database = {
           },
         ]
       }
+      posts: {
+        Row: {
+          caption: string | null
+          comments_count: number | null
+          created_at: string | null
+          id: string
+          likes_count: number | null
+          media_url: string | null
+          post_type: string
+          profile_id: string
+          shares_count: number | null
+          tags: string[] | null
+          thumbnail_url: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          caption?: string | null
+          comments_count?: number | null
+          created_at?: string | null
+          id?: string
+          likes_count?: number | null
+          media_url?: string | null
+          post_type?: string
+          profile_id: string
+          shares_count?: number | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          caption?: string | null
+          comments_count?: number | null
+          created_at?: string | null
+          id?: string
+          likes_count?: number | null
+          media_url?: string | null
+          post_type?: string
+          profile_id?: string
+          shares_count?: number | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_interests: {
         Row: {
           created_at: string
@@ -281,37 +334,67 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age: number | null
           avatar_url: string | null
           bio: string | null
+          birthday: string | null
           created_at: string
+          currently_listening_artist: string | null
+          currently_listening_cover: string | null
+          currently_listening_title: string | null
+          currently_watching: string | null
+          currently_watching_cover: string | null
           display_name: string
+          gender: string | null
           id: string
           is_online: boolean
+          joined_at: string | null
           last_seen: string | null
+          relationship_status: string | null
           updated_at: string
           user_id: string | null
           username: string
         }
         Insert: {
+          age?: number | null
           avatar_url?: string | null
           bio?: string | null
+          birthday?: string | null
           created_at?: string
+          currently_listening_artist?: string | null
+          currently_listening_cover?: string | null
+          currently_listening_title?: string | null
+          currently_watching?: string | null
+          currently_watching_cover?: string | null
           display_name: string
+          gender?: string | null
           id?: string
           is_online?: boolean
+          joined_at?: string | null
           last_seen?: string | null
+          relationship_status?: string | null
           updated_at?: string
           user_id?: string | null
           username: string
         }
         Update: {
+          age?: number | null
           avatar_url?: string | null
           bio?: string | null
+          birthday?: string | null
           created_at?: string
+          currently_listening_artist?: string | null
+          currently_listening_cover?: string | null
+          currently_listening_title?: string | null
+          currently_watching?: string | null
+          currently_watching_cover?: string | null
           display_name?: string
+          gender?: string | null
           id?: string
           is_online?: boolean
+          joined_at?: string | null
           last_seen?: string | null
+          relationship_status?: string | null
           updated_at?: string
           user_id?: string | null
           username?: string
