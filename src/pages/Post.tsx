@@ -54,6 +54,7 @@ const Post = () => {
 
   useEffect(() => {
     if (profileId) loadPosts(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId]);
 
   // Infinite scroll via IntersectionObserver
