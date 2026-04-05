@@ -336,12 +336,10 @@ export const clipsApi = {
   },
 
   async shareClip(clipId: string): Promise<void> {
-    const { data, error } = await sb.from("posts").select("shares_count").eq("id", clipId).single();
-    if (error) throw error;
-
-    const nextCount = (data?.shares_count || 0) + 1;
-    const { error: updateError } = await sb.from("posts").update({ shares_count: nextCount }).eq("id", clipId);
-    if (updateError) throw updateError;
+    const { data } = await sb.from("posts").select("shares_count").eq("id", clipId).maybeSingle();
+    if (!data) return;
+    const nextCount = (data.shares_count || 0) + 1;
+    await sb.from("posts").update({ shares_count: nextCount }).eq("id", clipId);
   },
 
   async toggleFollow(currentProfileId: string, creatorProfileId: string, isFollowing: boolean): Promise<void> {
