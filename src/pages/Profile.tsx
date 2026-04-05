@@ -13,6 +13,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import ProfileSkeleton from "@/components/skeletons/ProfileSkeleton";
 
 const Profile = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -84,11 +85,7 @@ const Profile = () => {
   };
 
   if (loading || !profile) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Loading profile...</div>
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   const joinedText = profile.joined_at

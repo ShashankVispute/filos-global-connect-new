@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
+import ClipsSkeleton from "@/components/skeletons/ClipsSkeleton";
 
 const Clips = () => {
   const { toast } = useToast();
@@ -362,11 +363,13 @@ const Clips = () => {
         className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide"
         style={{ scrollBehavior: "smooth" }}
       >
-        {clips.length === 0 && !isLoadingFeed && (
+        {clips.length === 0 && !isLoadingFeed && !currentProfileId && <ClipsSkeleton />}
+        {clips.length === 0 && !isLoadingFeed && currentProfileId && (
           <div className="h-full flex items-center justify-center text-white/80">
             No clips yet. Be the first creator.
           </div>
         )}
+        {clips.length === 0 && isLoadingFeed && <ClipsSkeleton />}
 
         {clips.map((clip, index) => (
           <div key={clip.id} className="relative h-full flex-shrink-0 snap-start overflow-hidden">

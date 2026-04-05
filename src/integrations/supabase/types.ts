@@ -14,6 +14,78 @@ export type Database = {
   }
   public: {
     Tables: {
+      clip_comments: {
+        Row: {
+          clip_id: string
+          content: string
+          created_at: string
+          id: string
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          clip_id: string
+          content?: string
+          created_at?: string
+          id?: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          clip_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      clip_likes: {
+        Row: {
+          clip_id: string
+          created_at: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          clip_id: string
+          created_at?: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          clip_id?: string
+          created_at?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: []
+      }
+      clip_reports: {
+        Row: {
+          clip_id: string
+          created_at: string
+          id: string
+          reason: string
+          reporter_profile_id: string
+        }
+        Insert: {
+          clip_id: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_profile_id: string
+        }
+        Update: {
+          clip_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_profile_id?: string
+        }
+        Relationships: []
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -142,6 +214,48 @@ export type Database = {
           },
         ]
       }
+      post_likes: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          profile_id?: string
+        }
+        Relationships: []
+      }
+      post_saves: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          profile_id?: string
+        }
+        Relationships: []
+      }
       posts: {
         Row: {
           caption: string | null
@@ -194,6 +308,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      profile_blocks: {
+        Row: {
+          blocked_profile_id: string
+          blocker_profile_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          blocked_profile_id: string
+          blocker_profile_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          blocked_profile_id?: string
+          blocker_profile_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      profile_follows: {
+        Row: {
+          created_at: string
+          follower_profile_id: string
+          following_profile_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_profile_id: string
+          following_profile_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          follower_profile_id?: string
+          following_profile_id?: string
+          id?: string
+        }
+        Relationships: []
       }
       profile_interests: {
         Row: {
