@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
+import ClipsSkeleton from "@/components/skeletons/ClipsSkeleton";
 
 const Clips = () => {
   const { toast } = useToast();
