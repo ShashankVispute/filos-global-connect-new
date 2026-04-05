@@ -283,15 +283,16 @@ export const clipsApi = {
   },
 
   // Equivalent to POST /clips/like
-  async toggleLike(clipId: string, profileId: string, isLiked: boolean): Promise<void> {
-    if (isLiked) {
-      const { error } = await sb.from("clip_likes").delete().eq("clip_id", clipId).eq("profile_id", profileId);
-      if (error) throw error;
+  async toggleLike(clipId: string, profileId: string, wasLiked: boolean): Promise<void> {
+    if (wasLiked) {
+      await sb.from("clip_likes").delete().eq("clip_id", clipId).eq("profile_id", profileId);
+      const { data } = await sb.from("posts").select("likes_count").eq("id", clipId).maybeSingle();
+      if (data) await sb.from("posts").update({ likes_count: Math.max((data.likes_count || 0) - 1, 0) }).eq("id", clipId);
       return;
     }
-
-    const { error } = await sb.from("clip_likes").insert({ clip_id: clipId, profile_id: profileId });
-    if (error) throw error;
+    await sb.from("clip_likes").upsert({ clip_id: clipId, profile_id: profileId });
+    const { data } = await sb.from("posts").select("likes_count").eq("id", clipId).maybeSingle();
+    if (data) await sb.from("posts").update({ likes_count: (data.likes_count || 0) + 1 }).eq("id", clipId);
   },
 
   // Equivalent to POST /clips/comment
