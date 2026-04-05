@@ -4,10 +4,7 @@ import { Heart, MessageCircle, Share2, Bookmark, BookmarkCheck } from "lucide-re
 import { useToast } from "@/hooks/use-toast";
 import { postsApi, PostItem } from "@/services/postsApi";
 import PostsSkeleton from "@/components/skeletons/PostsSkeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const Post = () => {
