@@ -363,11 +363,13 @@ const Clips = () => {
         className="h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide"
         style={{ scrollBehavior: "smooth" }}
       >
-        {clips.length === 0 && !isLoadingFeed && (
+        {clips.length === 0 && !isLoadingFeed && !currentProfileId && <ClipsSkeleton />}
+        {clips.length === 0 && !isLoadingFeed && currentProfileId && (
           <div className="h-full flex items-center justify-center text-white/80">
             No clips yet. Be the first creator.
           </div>
         )}
+        {clips.length === 0 && isLoadingFeed && <ClipsSkeleton />}
 
         {clips.map((clip, index) => (
           <div key={clip.id} className="relative h-full flex-shrink-0 snap-start overflow-hidden">
