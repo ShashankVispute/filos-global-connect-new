@@ -27,25 +27,28 @@ export function useAuth() {
   });
 
   const fetchProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
-      .eq('user_id', userId)
+      .or(`user_id.eq.${userId},id.eq.${userId}`)
       .maybeSingle();
+
+    if (error) {
+      console.error('Failed to fetch profile', error);
+      return null;
+    }
+
     return data as Profile | null;
   }, []);
 
   useEffect(() => {
-    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (_event, session) => {
         const user = session?.user ?? null;
-        let profile: Profile | null = null;
 
         if (user) {
-          // Use setTimeout to avoid Supabase client deadlock
           setTimeout(async () => {
-            profile = await fetchProfile(user.id);
+            const profile = await fetchProfile(user.id);
             setState({ user, session, profile, loading: false });
           }, 0);
         } else {
@@ -54,13 +57,9 @@ export function useAuth() {
       }
     );
 
-    // THEN check existing session
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const user = session?.user ?? null;
-      let profile: Profile | null = null;
-      if (user) {
-        profile = await fetchProfile(user.id);
-      }
+      const profile = user ? await fetchProfile(user.id) : null;
       setState({ user, session, profile, loading: false });
     });
 
@@ -68,14 +67,37 @@ export function useAuth() {
   }, [fetchProfile]);
 
   const signUp = async (email: string, password: string, metadata: { full_name: string; username: string }) => {
+    const normalizedUsername = metadata.username.trim().toLowerCase();
+
+    const { data: existingUsername } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('username', normalizedUsername)
+      .maybeSingle();
+
+    if (existingUsername) {
+      return {
+        data: null,
+        error: { message: 'Username is already taken' },
+      };
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: metadata,
+        data: {
+          ...metadata,
+          username: normalizedUsername,
+        },
         emailRedirectTo: window.location.origin,
       },
     });
+
+    if (error) {
+      console.error('Signup failed', error);
+    }
+
     return { data, error };
   };
 
