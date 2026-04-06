@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2, Mail, Lock } from 'lucide-react';
+import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -23,38 +24,42 @@ const Login = () => {
       toast.error('Please fill in all fields');
       return;
     }
+
     setLoading(true);
     const { error } = await signIn(email, password);
     setLoading(false);
+
     if (error) {
-      if (error.message.includes('Invalid login')) {
-        toast.error('Invalid email or password');
-      } else if (error.message.includes('Email not confirmed')) {
-        toast.error('Please verify your email before logging in');
-      } else {
-        toast.error(error.message);
-      }
-    } else {
-      toast.success('Welcome back!');
-      navigate('/');
+      console.error('Login failed', error);
+      toast.error(getAuthErrorMessage(error, 'Login failed.'));
+      return;
     }
+
+    toast.success('Welcome back!');
+    navigate('/');
   };
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+
     try {
       const result = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: window.location.origin,
+        redirect_uri: getOAuthRedirectUri(),
       });
+
       if (result.error) {
-        toast.error('Google sign-in failed');
+        console.error('Google sign-in failed', result.error);
+        toast.error(getAuthErrorMessage(result.error, 'Google login failed.'));
         return;
       }
+
       if (result.redirected) return;
+
       toast.success('Welcome!');
       navigate('/');
-    } catch {
-      toast.error('Google sign-in failed');
+    } catch (error) {
+      console.error('Google sign-in failed', error);
+      toast.error('Google login failed. Try again later.');
     } finally {
       setGoogleLoading(false);
     }
@@ -62,21 +67,18 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Header */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm space-y-8">
-          {/* Logo */}
           <div className="text-center space-y-2">
             <h1 className="text-4xl font-black tracking-tight text-foreground">filos</h1>
             <p className="text-muted-foreground text-sm">Connect. Express. Belong.</p>
           </div>
 
-          {/* Google Sign In */}
           <Button
             variant="outline"
             className="w-full h-12 text-sm font-medium gap-3 rounded-xl border-border"
             onClick={handleGoogleSignIn}
-            disabled={googleLoading}
+            disabled={googleLoading || loading}
           >
             {googleLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -91,7 +93,6 @@ const Login = () => {
             Continue with Google
           </Button>
 
-          {/* Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-border" />
@@ -101,7 +102,6 @@ const Login = () => {
             </div>
           </div>
 
-          {/* Email Form */}
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -154,13 +154,12 @@ const Login = () => {
             <Button
               type="submit"
               className="w-full h-12 rounded-xl font-semibold text-sm"
-              disabled={loading}
+              disabled={loading || googleLoading}
             >
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Log In'}
             </Button>
           </form>
 
-          {/* Sign up link */}
           <p className="text-center text-sm text-muted-foreground">
             Don't have an account?{' '}
             <Link to="/auth/signup" className="text-primary font-semibold hover:underline">

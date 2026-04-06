@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2, Mail, Lock, User, AtSign, Check, X } from 'lucide-react';
+import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -22,12 +23,13 @@ const Signup = () => {
   const [checkingUsername, setCheckingUsername] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
-  // Real-time username availability check
   useEffect(() => {
     if (username.length < 3) {
       setUsernameAvailable(null);
+      setCheckingUsername(false);
       return;
     }
+
     setCheckingUsername(true);
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
@@ -35,6 +37,7 @@ const Signup = () => {
       setUsernameAvailable(available);
       setCheckingUsername(false);
     }, 500);
+
     return () => clearTimeout(debounceRef.current);
   }, [username, checkUsername]);
 
@@ -45,63 +48,86 @@ const Signup = () => {
     return 'strong';
   })();
 
+  const strengthClass =
+    passwordStrength === 'weak'
+      ? 'w-1/3 bg-destructive'
+      : passwordStrength === 'fair'
+        ? 'w-2/3 bg-accent'
+        : 'w-full bg-primary';
+
+  const strengthTextClass =
+    passwordStrength === 'weak'
+      ? 'text-destructive'
+      : passwordStrength === 'fair'
+        ? 'text-accent'
+        : 'text-primary';
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!fullName || !username || !email || !password) {
       toast.error('Please fill in all fields');
       return;
     }
+
     if (username.length < 3) {
       toast.error('Username must be at least 3 characters');
       return;
     }
+
     if (!/^[a-zA-Z0-9_]+$/.test(username)) {
       toast.error('Username can only contain letters, numbers, and underscores');
       return;
     }
+
     if (usernameAvailable === false) {
       toast.error('Username is already taken');
       return;
     }
+
     if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast.error('Weak password. Use at least 6 characters.');
       return;
     }
 
     setLoading(true);
     const { error } = await signUp(email, password, {
-      full_name: fullName,
-      username: username.toLowerCase(),
+      full_name: fullName.trim(),
+      username: username.trim().toLowerCase(),
     });
     setLoading(false);
 
     if (error) {
-      if (error.message.includes('already registered')) {
-        toast.error('This email is already registered');
-      } else {
-        toast.error(error.message);
-      }
-    } else {
-      toast.success('Account created! Please check your email to verify.');
-      navigate('/auth/login');
+      console.error('Signup failed', error);
+      toast.error(getAuthErrorMessage(error, 'Signup failed.'));
+      return;
     }
+
+    toast.success('Account created! Please check your email to verify.');
+    navigate('/auth/login');
   };
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+
     try {
       const result = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: window.location.origin,
+        redirect_uri: getOAuthRedirectUri(),
       });
+
       if (result.error) {
-        toast.error('Google sign-in failed');
+        console.error('Google sign-in failed', result.error);
+        toast.error(getAuthErrorMessage(result.error, 'Google login failed.'));
         return;
       }
+
       if (result.redirected) return;
+
       toast.success('Welcome!');
       navigate('/');
-    } catch {
-      toast.error('Google sign-in failed');
+    } catch (error) {
+      console.error('Google sign-in failed', error);
+      toast.error('Google login failed. Try again later.');
     } finally {
       setGoogleLoading(false);
     }
@@ -111,18 +137,16 @@ const Signup = () => {
     <div className="min-h-screen flex flex-col bg-background">
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-8">
         <div className="w-full max-w-sm space-y-6">
-          {/* Logo */}
           <div className="text-center space-y-2">
             <h1 className="text-4xl font-black tracking-tight text-foreground">filos</h1>
             <p className="text-muted-foreground text-sm">Create your account</p>
           </div>
 
-          {/* Google Sign In */}
           <Button
             variant="outline"
             className="w-full h-12 text-sm font-medium gap-3 rounded-xl border-border"
             onClick={handleGoogleSignIn}
-            disabled={googleLoading}
+            disabled={googleLoading || loading}
           >
             {googleLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -146,9 +170,7 @@ const Signup = () => {
             </div>
           </div>
 
-          {/* Signup Form */}
           <form onSubmit={handleSignup} className="space-y-4">
-            {/* Full Name */}
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Full Name</Label>
               <div className="relative">
@@ -164,7 +186,6 @@ const Signup = () => {
               </div>
             </div>
 
-            {/* Username */}
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Username</Label>
               <div className="relative">
@@ -182,7 +203,7 @@ const Signup = () => {
                     {checkingUsername ? (
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     ) : usernameAvailable ? (
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-4 w-4 text-primary" />
                     ) : usernameAvailable === false ? (
                       <X className="h-4 w-4 text-destructive" />
                     ) : null}
@@ -194,7 +215,6 @@ const Signup = () => {
               )}
             </div>
 
-            {/* Email */}
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Email</Label>
               <div className="relative">
@@ -210,7 +230,6 @@ const Signup = () => {
               </div>
             </div>
 
-            {/* Password */}
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Password</Label>
               <div className="relative">
@@ -234,19 +253,9 @@ const Signup = () => {
               {passwordStrength && (
                 <div className="flex items-center gap-2">
                   <div className="flex-1 h-1 rounded-full bg-secondary overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        passwordStrength === 'weak' ? 'w-1/3 bg-destructive' :
-                        passwordStrength === 'fair' ? 'w-2/3 bg-yellow-500' :
-                        'w-full bg-green-500'
-                      }`}
-                    />
+                    <div className={`h-full rounded-full transition-all ${strengthClass}`} />
                   </div>
-                  <span className={`text-xs capitalize ${
-                    passwordStrength === 'weak' ? 'text-destructive' :
-                    passwordStrength === 'fair' ? 'text-yellow-500' :
-                    'text-green-500'
-                  }`}>{passwordStrength}</span>
+                  <span className={`text-xs capitalize ${strengthTextClass}`}>{passwordStrength}</span>
                 </div>
               )}
             </div>
@@ -254,7 +263,7 @@ const Signup = () => {
             <Button
               type="submit"
               className="w-full h-12 rounded-xl font-semibold text-sm"
-              disabled={loading || usernameAvailable === false}
+              disabled={loading || googleLoading || checkingUsername || usernameAvailable === false}
             >
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Create Account'}
             </Button>
