@@ -20,7 +20,7 @@ const Signup = () => {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [checkingUsername, setCheckingUsername] = useState(false);
-  const debounceRef = useRef<NodeJS.Timeout>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
   // Real-time username availability check
   useEffect(() => {
