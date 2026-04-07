@@ -87,7 +87,7 @@ const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
                         </span>
                       </div>
                       <p className={cn("text-sm truncate", conv.unreadCount > 0 ? 'text-foreground font-medium' : 'text-muted-foreground')}>
-                        {lastMsg?.sender_id === CURRENT_USER_ID && "You: "}
+                        {lastMsg?.sender_id === currentUserId && "You: "}
                         {lastMsg?.content || "No messages yet"}
                       </p>
                     </div>

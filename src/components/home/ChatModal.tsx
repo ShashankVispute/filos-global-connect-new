@@ -239,7 +239,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
               </div>
             ) : (
               filteredMessages.map((msg) => {
-                const isMe = msg.sender_id === CURRENT_USER_ID;
+                const isMe = msg.sender_id === currentUserId;
                 const sender = participantMap.get(msg.sender_id);
                 return (
                   <div key={msg.id} className={cn("flex", isMe ? 'justify-end' : 'justify-start')}>
@@ -369,7 +369,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                         </span>
                       </div>
                       <p className={cn("text-sm truncate", conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground")}>
-                        {lastMsg?.sender_id === CURRENT_USER_ID && "You: "}
+                        {lastMsg?.sender_id === currentUserId && "You: "}
                         {lastMsg?.content || "No messages yet"}
                       </p>
                     </div>
