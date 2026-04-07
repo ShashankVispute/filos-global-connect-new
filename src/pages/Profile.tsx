@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Share2, MoreHorizontal, Plus, Palette, Pencil } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
-import ProfileInfoCard from "@/components/profile/ProfileInfoCard";
+
 import ProfileCurrently from "@/components/profile/ProfileCurrently";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import EditProfileModal from "@/components/profile/EditProfileModal";
@@ -81,29 +81,38 @@ const Profile = () => {
     ? `joined ${formatDistanceToNow(new Date(profile.joined_at), { addSuffix: false })} ago`
     : '';
 
+  const isDark = themeConfig.textColor === 'text-white';
+  const nameColor = isDark ? 'text-white' : 'text-gray-900';
+  const subtitleColor = isDark ? 'text-white/70' : 'text-gray-600';
+  const iconColor = isDark ? 'text-white' : 'text-gray-800';
+  const btnBg = isDark ? 'bg-white/20 backdrop-blur-sm' : 'bg-black/10 backdrop-blur-sm';
+
   return (
-    <div className="min-h-screen" style={{ background: `linear-gradient(180deg, hsl(260, 100%, 50%) 0%, hsl(80, 100%, 50%) 30%, hsl(80, 100%, 50%) 100%)` }}>
+    <div
+      className="min-h-screen transition-all duration-500 ease-in-out"
+      style={{ background: themeConfig.cssGradient }}
+    >
       {/* Top Bar */}
       <div className="px-4 pt-4 pb-2 flex items-center justify-between">
         <div />
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCustomizeOpen(true)}
-            className="p-2 rounded-full bg-white/20 backdrop-blur-sm"
+            className={`p-2 rounded-full ${btnBg} transition-colors`}
           >
-            <Palette size={18} className="text-white" />
+            <Palette size={18} className={iconColor} />
           </button>
           <button
             onClick={handleShareProfile}
-            className="p-2 rounded-full bg-white/20 backdrop-blur-sm"
+            className={`p-2 rounded-full ${btnBg} transition-colors`}
           >
-            <Share2 size={18} className="text-white" />
+            <Share2 size={18} className={iconColor} />
           </button>
           <button
             onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-full bg-white/20 backdrop-blur-sm"
+            className={`p-2 rounded-full ${btnBg} transition-colors`}
           >
-            <MoreHorizontal size={18} className="text-white" />
+            <MoreHorizontal size={18} className={iconColor} />
           </button>
         </div>
       </div>
@@ -111,20 +120,20 @@ const Profile = () => {
       {/* Header: Name + Online */}
       <div className="px-5 pb-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-black text-[hsl(0,0%,10%)]">{profile.display_name}</h1>
+          <h1 className={`text-2xl font-black ${nameColor} transition-colors duration-500`}>{profile.display_name}</h1>
           <button
             onClick={() => setEditProfileOpen(true)}
-            className="p-1.5 rounded-full bg-white/20 backdrop-blur-sm"
+            className={`p-1.5 rounded-full ${btnBg}`}
             aria-label="Edit profile"
           >
-            <Pencil size={12} className="text-[hsl(0,0%,15%)]" />
+            <Pencil size={12} className={iconColor} />
           </button>
           {profile.is_online && (
             <div className="w-3 h-3 rounded-full bg-green-400 border-2 border-white shadow-sm" />
           )}
         </div>
         {joinedText && (
-          <p className="text-xs font-semibold text-[hsl(0,100%,45%)]">{joinedText}</p>
+          <p className={`text-xs font-semibold ${subtitleColor} transition-colors duration-500`}>{joinedText}</p>
         )}
       </div>
 
@@ -143,19 +152,44 @@ const Profile = () => {
           </div>
 
           {/* Info Card */}
-          <ProfileInfoCard profile={profile} />
+          <div className={`flex-1 rounded-2xl ${themeConfig.cardStyle} p-4 text-sm ${themeConfig.textColor} transition-all duration-500`}>
+            {profile.age && (
+              <div className="flex gap-2">
+                <span className="font-bold">age</span>
+                <span>{profile.age}</span>
+              </div>
+            )}
+            {profile.birthday && (
+              <div className="flex gap-2">
+                <span className="font-bold">birthday</span>
+                <span>{profile.birthday}</span>
+              </div>
+            )}
+            {profile.gender && (
+              <div className="flex gap-2">
+                <span className="font-bold">gender</span>
+                <span>{profile.gender}</span>
+              </div>
+            )}
+            {profile.relationship_status && (
+              <div className="flex gap-2">
+                <span className="font-bold">relationship status</span>
+                <span className="tracking-widest">{profile.relationship_status}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* About Me */}
         {profile.bio && (
-          <div className="rounded-2xl bg-[hsl(180,60%,75%)] p-4">
-            <p className="text-xs font-bold text-[hsl(180,30%,25%)] mb-1 lowercase">about me</p>
-            <p className="text-sm text-[hsl(180,30%,15%)]">{profile.bio}</p>
+          <div className={`rounded-2xl ${themeConfig.cardStyle} p-4 transition-all duration-500`}>
+            <p className={`text-xs font-bold ${themeConfig.textColor} opacity-70 mb-1 lowercase`}>about me</p>
+            <p className={`text-sm ${themeConfig.textColor}`}>{profile.bio}</p>
           </div>
         )}
 
         {/* Status */}
-        <div className="rounded-2xl bg-[hsl(180,60%,75%)] p-3">
+        <div className={`rounded-2xl ${themeConfig.cardStyle} p-3 transition-all duration-500`}>
           <StatusEditor status={status} onSave={updateStatus} />
         </div>
 
@@ -163,7 +197,7 @@ const Profile = () => {
         <ProfileCurrently profile={profile} interests={interests} />
 
         {/* Content Tabs */}
-        <div className="bg-background rounded-2xl overflow-hidden shadow-sm border border-border/30">
+        <div className={`${themeConfig.cardStyle} rounded-2xl overflow-hidden transition-all duration-500`}>
           <ProfileContentTabs
             photos={photos}
             clips={clips}
