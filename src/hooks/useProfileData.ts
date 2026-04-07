@@ -5,19 +5,21 @@ export interface ProfileTheme {
   key: string;
   label: string;
   gradient: string;
+  cssGradient: string;
+  cardStyle: string;
   accent: string;
   textColor: string;
 }
 
 export const PROFILE_THEMES: ProfileTheme[] = [
-  { key: 'sunset', label: '🌅 Sunset', gradient: 'from-orange-400 via-pink-500 to-purple-600', accent: 'bg-orange-400', textColor: 'text-white' },
-  { key: 'ocean', label: '🌊 Ocean', gradient: 'from-cyan-400 via-blue-500 to-indigo-600', accent: 'bg-cyan-400', textColor: 'text-white' },
-  { key: 'forest', label: '🌿 Forest', gradient: 'from-emerald-400 via-green-500 to-teal-600', accent: 'bg-emerald-400', textColor: 'text-white' },
-  { key: 'neon', label: '⚡ Neon', gradient: 'from-violet-500 via-fuchsia-500 to-pink-500', accent: 'bg-fuchsia-500', textColor: 'text-white' },
-  { key: 'pastel', label: '🍬 Pastel', gradient: 'from-pink-200 via-purple-200 to-blue-200', accent: 'bg-pink-300', textColor: 'text-gray-800' },
-  { key: 'midnight', label: '🌙 Midnight', gradient: 'from-gray-900 via-indigo-900 to-purple-900', accent: 'bg-indigo-500', textColor: 'text-white' },
-  { key: 'candy', label: '🍭 Candy', gradient: 'from-pink-400 via-yellow-300 to-green-400', accent: 'bg-pink-400', textColor: 'text-gray-800' },
-  { key: 'aurora', label: '🌌 Aurora', gradient: 'from-green-300 via-blue-500 to-purple-600', accent: 'bg-green-400', textColor: 'text-white' },
+  { key: 'sunset', label: '🌅 Sunset', gradient: 'from-orange-400 via-pink-500 to-purple-600', cssGradient: 'linear-gradient(135deg, #fb923c, #ec4899, #9333ea)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-orange-400', textColor: 'text-white' },
+  { key: 'ocean', label: '🌊 Ocean', gradient: 'from-cyan-400 via-blue-500 to-indigo-600', cssGradient: 'linear-gradient(135deg, #22d3ee, #3b82f6, #4f46e5)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-cyan-400', textColor: 'text-white' },
+  { key: 'forest', label: '🌿 Forest', gradient: 'from-emerald-400 via-green-500 to-teal-600', cssGradient: 'linear-gradient(135deg, #34d399, #22c55e, #0d9488)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-emerald-400', textColor: 'text-white' },
+  { key: 'neon', label: '⚡ Neon', gradient: 'from-violet-500 via-fuchsia-500 to-pink-500', cssGradient: 'linear-gradient(135deg, #6a00f4, #d946ef, #ff00c8)', cardStyle: 'bg-white/10 backdrop-blur-lg', accent: 'bg-fuchsia-500', textColor: 'text-white' },
+  { key: 'pastel', label: '🍬 Pastel', gradient: 'from-pink-200 via-purple-200 to-blue-200', cssGradient: 'linear-gradient(135deg, #fbcfe8, #e9d5ff, #bfdbfe)', cardStyle: 'bg-white/30 backdrop-blur-lg', accent: 'bg-pink-300', textColor: 'text-gray-800' },
+  { key: 'midnight', label: '🌙 Midnight', gradient: 'from-gray-900 via-indigo-900 to-purple-900', cssGradient: 'linear-gradient(135deg, #111827, #312e81, #581c87)', cardStyle: 'bg-white/10 backdrop-blur-lg', accent: 'bg-indigo-500', textColor: 'text-white' },
+  { key: 'candy', label: '🍭 Candy', gradient: 'from-pink-400 via-yellow-300 to-green-400', cssGradient: 'linear-gradient(135deg, #f472b6, #fde047, #4ade80)', cardStyle: 'bg-white/25 backdrop-blur-lg', accent: 'bg-pink-400', textColor: 'text-gray-800' },
+  { key: 'aurora', label: '🌌 Aurora', gradient: 'from-green-300 via-blue-500 to-purple-600', cssGradient: 'linear-gradient(135deg, #86efac, #3b82f6, #9333ea)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-green-400', textColor: 'text-white' },
 ];
 
 export interface InterestOption {
