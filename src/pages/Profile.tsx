@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Share2, MoreHorizontal, Plus, Palette, Pencil } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
-import ProfileInfoCard from "@/components/profile/ProfileInfoCard";
+
 import ProfileCurrently from "@/components/profile/ProfileCurrently";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import EditProfileModal from "@/components/profile/EditProfileModal";
