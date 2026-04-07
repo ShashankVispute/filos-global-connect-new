@@ -1,11 +1,9 @@
 import React, { createContext, useContext, ReactNode, useCallback } from 'react';
-import { useConversations, useConversationMessages, CURRENT_USER_ID, type ConversationWithDetails, type DbMessage } from '@/hooks/useRealtimeMessages';
+import { useConversations, useConversationMessages, type ConversationWithDetails, type DbMessage } from '@/hooks/useRealtimeMessages';
 import { supabase } from '@/integrations/supabase/client';
 
-export { CURRENT_USER_ID };
 export type { ConversationWithDetails, DbMessage };
 
-// Legacy types kept for backward compatibility
 export interface Message {
   id: string;
   text: string;
@@ -33,13 +31,11 @@ export interface Conversation {
 }
 
 interface MessagesContextType {
-  // New real-time data
   dbConversations: ConversationWithDetails[];
   dbLoading: boolean;
   totalUnread: number;
   refetchConversations: () => void;
-  
-  // Legacy interface (mapped from DB)
+  currentUserId: string | null;
   conversations: Conversation[];
   unreadCount: number;
   sendMessage: (conversationId: string, text: string, type?: 'text' | 'image' | 'voice', mediaUrl?: string) => void;
@@ -58,18 +54,13 @@ const MessagesContext = createContext<MessagesContextType | null>(null);
 
 export const useMessages = () => {
   const context = useContext(MessagesContext);
-  if (!context) {
-    throw new Error('useMessages must be used within MessagesProvider');
-  }
+  if (!context) throw new Error('useMessages must be used within MessagesProvider');
   return context;
 };
 
-interface MessagesProviderProps {
-  children: ReactNode;
-}
+interface MessagesProviderProps { children: ReactNode; }
 
-// Map DB conversations to legacy format for backward compatibility
-function mapToLegacy(dbConvs: ConversationWithDetails[]): Conversation[] {
+function mapToLegacy(dbConvs: ConversationWithDetails[], currentUserId: string | null): Conversation[] {
   return dbConvs.map(conv => {
     const other = conv.otherUser;
     return {
@@ -82,7 +73,7 @@ function mapToLegacy(dbConvs: ConversationWithDetails[]): Conversation[] {
       isBlocked: false,
       isOnline: other?.is_online || false,
       lastSeen: other?.last_seen ? new Date(other.last_seen) : undefined,
-      messages: [], // Messages are loaded separately per conversation
+      messages: [],
       unreadCount: conv.unreadCount,
       isTyping: false,
     };
@@ -90,36 +81,33 @@ function mapToLegacy(dbConvs: ConversationWithDetails[]): Conversation[] {
 }
 
 export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) => {
-  const { conversations: dbConversations, loading: dbLoading, totalUnread, refetch: refetchConversations } = useConversations();
+  const { conversations: dbConversations, loading: dbLoading, totalUnread, refetch: refetchConversations, currentUserId } = useConversations();
 
-  const legacyConversations = mapToLegacy(dbConversations);
+  const legacyConversations = mapToLegacy(dbConversations, currentUserId ?? null);
 
   const sendMessage = useCallback(async (conversationId: string, text: string, type: 'text' | 'image' | 'voice' = 'text', mediaUrl?: string) => {
-    if (!text.trim()) return;
-    
+    if (!text.trim() || !currentUserId) return;
+
     await supabase.from('messages').insert({
       conversation_id: conversationId,
-      sender_id: CURRENT_USER_ID,
+      sender_id: currentUserId,
       content: text.trim(),
       message_type: type,
       media_url: mediaUrl || null,
       status: 'sent',
     });
 
-    await supabase
-      .from('conversations')
-      .update({ updated_at: new Date().toISOString() })
-      .eq('id', conversationId);
-
+    await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversationId);
     refetchConversations();
-  }, [refetchConversations]);
+  }, [refetchConversations, currentUserId]);
 
   const toggleMute = useCallback(async (conversationId: string) => {
+    if (!currentUserId) return;
     const { data } = await supabase
       .from('conversation_participants')
       .select('is_muted')
       .eq('conversation_id', conversationId)
-      .eq('profile_id', CURRENT_USER_ID)
+      .eq('profile_id', currentUserId)
       .single();
 
     if (data) {
@@ -127,41 +115,41 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
         .from('conversation_participants')
         .update({ is_muted: !data.is_muted })
         .eq('conversation_id', conversationId)
-        .eq('profile_id', CURRENT_USER_ID);
+        .eq('profile_id', currentUserId);
     }
     refetchConversations();
-  }, [refetchConversations]);
+  }, [refetchConversations, currentUserId]);
 
   const deleteConversation = useCallback(async (conversationId: string) => {
-    // Remove participant (conversation stays for other users)
+    if (!currentUserId) return;
     await supabase
       .from('conversation_participants')
       .delete()
       .eq('conversation_id', conversationId)
-      .eq('profile_id', CURRENT_USER_ID);
+      .eq('profile_id', currentUserId);
     refetchConversations();
-  }, [refetchConversations]);
+  }, [refetchConversations, currentUserId]);
 
   const clearChat = useCallback(async (conversationId: string) => {
-    // For MVP, we mark all messages as read rather than deleting
+    if (!currentUserId) return;
     await supabase
       .from('conversation_participants')
       .update({ last_read_at: new Date().toISOString() })
       .eq('conversation_id', conversationId)
-      .eq('profile_id', CURRENT_USER_ID);
+      .eq('profile_id', currentUserId);
     refetchConversations();
-  }, [refetchConversations]);
+  }, [refetchConversations, currentUserId]);
 
   const markAsRead = useCallback(async (conversationId: string) => {
+    if (!currentUserId) return;
     await supabase
       .from('conversation_participants')
       .update({ last_read_at: new Date().toISOString() })
       .eq('conversation_id', conversationId)
-      .eq('profile_id', CURRENT_USER_ID);
+      .eq('profile_id', currentUserId);
     refetchConversations();
-  }, [refetchConversations]);
+  }, [refetchConversations, currentUserId]);
 
-  // Stubs for features that need more DB work
   const toggleVirtualFriend = useCallback((_id: string) => {}, []);
   const editDisplayName = useCallback((_id: string, _name: string) => {}, []);
   const blockUser = useCallback((_id: string) => {}, []);
@@ -175,6 +163,7 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
     dbLoading,
     totalUnread,
     refetchConversations,
+    currentUserId: currentUserId ?? null,
     conversations: legacyConversations,
     unreadCount: totalUnread,
     sendMessage,
