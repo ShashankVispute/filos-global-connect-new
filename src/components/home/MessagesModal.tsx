@@ -4,7 +4,7 @@ import { MessageCircle, Search, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { isContentSafeForKids } from "@/utils/contentFilter";
-import { useMessages, CURRENT_USER_ID } from "@/contexts/MessagesContext";
+import { useMessages } from "@/contexts/MessagesContext";
 import { cn } from "@/lib/utils";
 
 interface MessagesModalProps {
@@ -14,7 +14,7 @@ interface MessagesModalProps {
 
 const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
   const { isKidsModeActive } = useKidsMode();
-  const { dbConversations, dbLoading } = useMessages();
+  const { dbConversations, dbLoading, currentUserId } = useMessages();
   
   const conversations = useMemo(() => {
     if (!isKidsModeActive) return dbConversations;
@@ -87,7 +87,7 @@ const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
                         </span>
                       </div>
                       <p className={cn("text-sm truncate", conv.unreadCount > 0 ? 'text-foreground font-medium' : 'text-muted-foreground')}>
-                        {lastMsg?.sender_id === CURRENT_USER_ID && "You: "}
+                        {lastMsg?.sender_id === currentUserId && "You: "}
                         {lastMsg?.content || "No messages yet"}
                       </p>
                     </div>

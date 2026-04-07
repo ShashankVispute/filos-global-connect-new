@@ -118,8 +118,11 @@ export const postsApi = {
   },
 
   async getCurrentProfileId(): Promise<string | null> {
-    const preferred = localStorage.getItem("activeProfileUsername") || "priya_delhi";
-    const { data } = await sb.from("profiles").select("id").eq("username", preferred).maybeSingle();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return null;
+
+    const userId = session.user.id;
+    const { data } = await sb.from("profiles").select("id").or(`user_id.eq.${userId},id.eq.${userId}`).maybeSingle();
     return data?.id || null;
   },
 };

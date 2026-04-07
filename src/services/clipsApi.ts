@@ -419,13 +419,12 @@ export const clipsApi = {
   },
 
   async getCurrentProfile(): Promise<ClipAuthor | null> {
-    const preferred = localStorage.getItem("activeProfileUsername") || "priya_delhi";
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return null;
 
-    const { data } = await sb.from("profiles").select("id, username, display_name, avatar_url").eq("username", preferred).maybeSingle();
-    if (data) return toAuthor(data);
-
-    const { data: fallback } = await sb.from("profiles").select("id, username, display_name, avatar_url").limit(1).maybeSingle();
-    return fallback ? toAuthor(fallback) : null;
+    const userId = session.user.id;
+    const { data } = await sb.from("profiles").select("id, username, display_name, avatar_url").or(`user_id.eq.${userId},id.eq.${userId}`).maybeSingle();
+    return data ? toAuthor(data) : null;
   },
 
   subscribeRealtime(onRefresh: () => void) {
