@@ -14,7 +14,7 @@ interface MessagesModalProps {
 
 const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
   const { isKidsModeActive } = useKidsMode();
-  const { dbConversations, dbLoading } = useMessages();
+  const { dbConversations, dbLoading, currentUserId } = useMessages();
   
   const conversations = useMemo(() => {
     if (!isKidsModeActive) return dbConversations;

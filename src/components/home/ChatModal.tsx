@@ -42,6 +42,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     deleteConversation, 
     markAsRead,
     refetchConversations,
+    currentUserId,
   } = useMessages();
 
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
