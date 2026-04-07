@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Share2, MoreHorizontal, Plus, Palette, Pencil } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
@@ -10,7 +10,7 @@ import CreatePostModal from "@/components/profile/CreatePostModal";
 import StatusEditor from "@/components/profile/StatusEditor";
 import { useProfileData } from "@/hooks/useProfileData";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { supabase } from "@/integrations/supabase/client";
+import { useCurrentProfileId } from "@/hooks/useCurrentProfileId";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import ProfileSkeleton from "@/components/skeletons/ProfileSkeleton";
@@ -21,18 +21,7 @@ const Profile = () => {
   const [createPostOpen, setCreatePostOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
 
-  const [profileId, setProfileId] = useState<string | null>(null);
-  useEffect(() => {
-    const fetchProfileId = async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('username', 'priya_delhi')
-        .maybeSingle();
-      if (data) setProfileId(data.id);
-    };
-    fetchProfileId();
-  }, []);
+  const { profileId } = useCurrentProfileId();
 
   const {
     theme, interests, status, widgets, loading: profileDataLoading,
