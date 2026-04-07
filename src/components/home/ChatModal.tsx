@@ -4,7 +4,7 @@ import { ArrowLeft, Send, MoreVertical, Trash2, BellOff, Image as ImageIcon, Mic
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useMessages, CURRENT_USER_ID } from "@/contexts/MessagesContext";
+import { useMessages } from "@/contexts/MessagesContext";
 import { useConversationMessages, type ConversationWithDetails } from "@/hooks/useRealtimeMessages";
 import {
   DropdownMenu,

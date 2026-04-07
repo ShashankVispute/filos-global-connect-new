@@ -4,7 +4,7 @@ import { MessageCircle, Search, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { isContentSafeForKids } from "@/utils/contentFilter";
-import { useMessages, CURRENT_USER_ID } from "@/contexts/MessagesContext";
+import { useMessages } from "@/contexts/MessagesContext";
 import { cn } from "@/lib/utils";
 
 interface MessagesModalProps {
