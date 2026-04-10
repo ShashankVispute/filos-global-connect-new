@@ -36,6 +36,7 @@ const App = () => (
             <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="/clips/:clipId" element={<ProtectedRoute><Clips /></ProtectedRoute>} />
             <Route path="/creator/:profileId" element={<ProtectedRoute><CreatorProfile /></ProtectedRoute>} />
+            <Route path="/profile/:username" element={<ProtectedRoute><CreatorProfile /></ProtectedRoute>} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, Send, MoreVertical, Trash2, BellOff, Image as ImageIcon, Mic, Search, Check, CheckCheck, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useMessages } from "@/contexts/MessagesContext";
 import { useConversationMessages, type ConversationWithDetails } from "@/hooks/useRealtimeMessages";
+import { supabase } from "@/integrations/supabase/client";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +28,17 @@ import { cn } from "@/lib/utils";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { isContentSafeForKids } from "@/utils/contentFilter";
 
+interface MessageContact {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  is_online: boolean;
+  last_seen: string | null;
+}
+
+type ListTab = "chats" | "followers" | "following";
+
 interface ChatModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,6 +50,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const { 
     dbConversations,
     dbLoading,
+    startConversationWith,
     toggleMute, 
     deleteConversation, 
     markAsRead,
@@ -48,8 +61,13 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
   const [messageInput, setMessageInput] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [listQuery, setListQuery] = useState('');
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [listTab, setListTab] = useState<ListTab>("chats");
+  const [followers, setFollowers] = useState<MessageContact[]>([]);
+  const [following, setFollowing] = useState<MessageContact[]>([]);
+  const [contactsLoading, setContactsLoading] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -58,6 +76,64 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const { messages: dbMessages, loading: msgsLoading, sendMessage: sendDbMessage } = useConversationMessages(selectedConvId);
 
   const selectedConv = dbConversations.find(c => c.id === selectedConvId) || null;
+
+  const fetchContacts = useCallback(async () => {
+    if (!currentUserId || !open) {
+      setFollowers([]);
+      setFollowing([]);
+      return;
+    }
+
+    setContactsLoading(true);
+
+    const [followersRes, followingRes] = await Promise.all([
+      (supabase as any)
+        .from("profile_follows")
+        .select("follower_profile_id")
+        .eq("following_profile_id", currentUserId),
+      (supabase as any)
+        .from("profile_follows")
+        .select("following_profile_id")
+        .eq("follower_profile_id", currentUserId),
+    ]);
+
+    const followerIds = (followersRes.data || []).map((row: any) => row.follower_profile_id);
+    const followingIds = (followingRes.data || []).map((row: any) => row.following_profile_id);
+    const uniqueIds = Array.from(new Set([...followerIds, ...followingIds]));
+
+    if (!uniqueIds.length) {
+      setFollowers([]);
+      setFollowing([]);
+      setContactsLoading(false);
+      return;
+    }
+
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url, is_online, last_seen")
+      .in("id", uniqueIds);
+
+    const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
+
+    const nextFollowers = followerIds
+      .map((id) => profileMap.get(id))
+      .filter(Boolean) as MessageContact[];
+
+    const nextFollowing = followingIds
+      .map((id) => profileMap.get(id))
+      .filter(Boolean) as MessageContact[];
+
+    const byName = (a: MessageContact, b: MessageContact) =>
+      (a.display_name || a.username).localeCompare(b.display_name || b.username);
+
+    setFollowers(nextFollowers.sort(byName));
+    setFollowing(nextFollowing.sort(byName));
+    setContactsLoading(false);
+  }, [currentUserId, open]);
+
+  useEffect(() => {
+    fetchContacts();
+  }, [fetchContacts]);
 
   // Filter conversations for kids mode
   const conversations = useMemo(() => {
@@ -98,6 +174,17 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const handleToggleMute = (conversationId: string) => {
     toggleMute(conversationId);
     toast({ title: "Updated", description: "Notification settings changed" });
+  };
+
+  const handleStartConversation = async (otherProfileId: string) => {
+    const conversationId = await startConversationWith(otherProfileId);
+    if (!conversationId) {
+      toast({ title: "Could not start chat", description: "Please try again." });
+      return;
+    }
+
+    setSelectedConvId(conversationId);
+    refetchConversations();
   };
 
   const handleDeleteConversation = () => {
@@ -152,11 +239,35 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     return conv.otherUser?.avatar_url || '/placeholder.svg';
   };
 
+  const formatContactSubtitle = (contact: MessageContact) => {
+    if (contact.is_online) return "Online";
+    if (!contact.last_seen) return "Offline";
+    return formatLastSeen(contact.last_seen);
+  };
+
   // Filtered conversations for search
   const filteredConversations = conversations.filter(conv => {
     const name = getConvDisplayName(conv).toLowerCase();
-    return name.includes(searchQuery.toLowerCase());
+    return name.includes(listQuery.toLowerCase());
   });
+
+  const filteredFollowers = followers.filter((contact) => {
+    const key = `${contact.display_name} ${contact.username}`.toLowerCase();
+    return key.includes(listQuery.toLowerCase());
+  });
+
+  const filteredFollowing = following.filter((contact) => {
+    const key = `${contact.display_name} ${contact.username}`.toLowerCase();
+    return key.includes(listQuery.toLowerCase());
+  });
+
+  const listItems = listTab === "chats"
+    ? filteredConversations
+    : listTab === "followers"
+      ? filteredFollowers
+      : filteredFollowing;
+
+  const isListLoading = listTab === "chats" ? dbLoading : contactsLoading;
 
   // Chat view
   if (selectedConv) {
@@ -164,8 +275,8 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     const avatar = getConvAvatar(selectedConv);
     const isOnline = selectedConv.otherUser?.is_online || false;
 
-    const filteredMessages = showSearch && searchQuery
-      ? messages.filter(msg => msg.content.toLowerCase().includes(searchQuery.toLowerCase()))
+    const filteredMessages = showSearch && chatSearchQuery
+      ? messages.filter(msg => msg.content.toLowerCase().includes(chatSearchQuery.toLowerCase()))
       : messages;
 
     // Build a profile map for group chats
@@ -175,8 +286,9 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
 
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md h-[600px] flex flex-col p-0">
-          <DialogHeader className="px-4 py-3 border-b border-border flex-shrink-0">
+        <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
+          <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-right-4 duration-300">
+          <DialogHeader className="px-4 py-3 border-b border-border flex-shrink-0 bg-background/95 backdrop-blur">
             <DialogDescription className="sr-only">Chat with {displayName}</DialogDescription>
             <div className="flex items-center gap-3">
               <Button variant="ghost" size="icon" onClick={() => setSelectedConvId(null)}>
@@ -226,7 +338,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
 
           {showSearch && (
             <div className="px-4 py-2 border-b border-border">
-              <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search in conversation..." className="h-9" />
+              <Input value={chatSearchQuery} onChange={(e) => setChatSearchQuery(e.target.value)} placeholder="Search in conversation..." className="h-9" />
             </div>
           )}
           
@@ -306,6 +418,7 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          </div>
         </DialogContent>
       </Dialog>
     );
@@ -314,76 +427,151 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   // Conversation list view
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
+      <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
+        <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-left-4 duration-300">
+        <DialogHeader className="px-4 py-3 border-b border-border bg-background/95 backdrop-blur">
           <DialogTitle>Messages</DialogTitle>
-          <DialogDescription>Your conversations</DialogDescription>
+          <DialogDescription>Chats, followers and following</DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="space-y-4 p-4 flex-1 overflow-hidden">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1">
+            <button
+              onClick={() => setListTab("chats")}
+              className={cn(
+                "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                listTab === "chats" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+              )}
+            >
+              Chats ({conversations.length})
+            </button>
+            <button
+              onClick={() => setListTab("followers")}
+              className={cn(
+                "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                listTab === "followers" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+              )}
+            >
+              Followers ({followers.length})
+            </button>
+            <button
+              onClick={() => setListTab("following")}
+              className={cn(
+                "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                listTab === "following" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+              )}
+            >
+              Following ({following.length})
+            </button>
+          </div>
+
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Search conversations..." className="pl-10" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <Input
+              placeholder={listTab === "chats" ? "Search conversations..." : "Search people..."}
+              className="pl-10"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+            />
           </div>
           
-          <div className="space-y-1 max-h-[400px] overflow-y-auto">
-            {dbLoading ? (
+          <div className="space-y-1 overflow-y-auto flex-1 pr-1">
+            {isListLoading ? (
               <div className="text-center text-muted-foreground py-8">Loading...</div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">No conversations found</div>
+            ) : listItems.length === 0 ? (
+              <div className="text-center text-muted-foreground py-8">
+                {listTab === "chats" ? "No conversations found" : `No ${listTab} found`}
+              </div>
             ) : (
-              filteredConversations.map((conv) => {
-                const displayName = getConvDisplayName(conv);
-                const avatarUrl = getConvAvatar(conv);
-                const lastMsg = conv.lastMessage;
-                const isOnline = conv.otherUser?.is_online || false;
-                
-                return (
-                  <div 
-                    key={conv.id} 
-                    onClick={() => setSelectedConvId(conv.id)}
-                    className={cn(
-                      "flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer",
-                      conv.unreadCount > 0 ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted"
-                    )}
+              listTab === "chats" ? (
+                filteredConversations.map((conv) => {
+                  const displayName = getConvDisplayName(conv);
+                  const avatarUrl = getConvAvatar(conv);
+                  const lastMsg = conv.lastMessage;
+                  const isOnline = conv.otherUser?.is_online || false;
+
+                  return (
+                    <div
+                      key={conv.id}
+                      onClick={() => setSelectedConvId(conv.id)}
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer",
+                        conv.unreadCount > 0 ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted"
+                      )}
+                    >
+                      <div className="relative">
+                        {conv.is_group ? (
+                          <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
+                            <Users size={20} className="text-primary" />
+                          </div>
+                        ) : (
+                          <>
+                            <img
+                              src={avatarUrl}
+                              alt={displayName}
+                              className="w-12 h-12 rounded-full object-cover"
+                              onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
+                            />
+                            {isOnline && <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />}
+                          </>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className={cn("font-medium text-sm", conv.unreadCount > 0 ? "text-foreground" : "text-muted-foreground")}>
+                            {displayName}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {lastMsg ? formatTime(lastMsg.created_at) : ''}
+                          </span>
+                        </div>
+                        <p className={cn("text-sm truncate", conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground")}>
+                          {lastMsg?.sender_id === currentUserId && "You: "}
+                          {lastMsg?.content || "No messages yet"}
+                        </p>
+                      </div>
+                      {conv.unreadCount > 0 && (
+                        <div className="min-w-[20px] h-5 bg-primary rounded-full flex items-center justify-center">
+                          <span className="text-xs text-primary-foreground font-medium px-1">{conv.unreadCount}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                (listTab === "followers" ? filteredFollowers : filteredFollowing).map((contact) => (
+                  <div
+                    key={contact.id}
+                    onClick={() => handleStartConversation(contact.id)}
+                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors cursor-pointer"
                   >
                     <div className="relative">
-                      {conv.is_group ? (
-                        <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
-                          <Users size={20} className="text-primary" />
-                        </div>
-                      ) : (
-                        <>
-                          <img src={avatarUrl} alt={displayName} className="w-12 h-12 rounded-full object-cover"
-                            onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
-                          {isOnline && <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />}
-                        </>
-                      )}
+                      <img
+                        src={contact.avatar_url || '/placeholder.svg'}
+                        alt={contact.display_name}
+                        className="w-12 h-12 rounded-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
+                      />
+                      {contact.is_online && <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <span className={cn("font-medium text-sm", conv.unreadCount > 0 ? "text-foreground" : "text-muted-foreground")}>
-                          {displayName}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {lastMsg ? formatTime(lastMsg.created_at) : ''}
-                        </span>
+                        <span className="font-medium text-sm text-foreground truncate">{contact.display_name}</span>
+                        <span className="text-xs text-muted-foreground">@{contact.username}</span>
                       </div>
-                      <p className={cn("text-sm truncate", conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground")}>
-                        {lastMsg?.sender_id === currentUserId && "You: "}
-                        {lastMsg?.content || "No messages yet"}
+                      <p className="text-sm text-muted-foreground truncate">
+                        {formatContactSubtitle(contact)}
                       </p>
                     </div>
-                    {conv.unreadCount > 0 && (
-                      <div className="min-w-[20px] h-5 bg-primary rounded-full flex items-center justify-center">
-                        <span className="text-xs text-primary-foreground font-medium px-1">{conv.unreadCount}</span>
-                      </div>
-                    )}
+                    <Button size="sm" variant="outline" className="shrink-0">
+                      Message
+                    </Button>
                   </div>
-                );
-              })
+                ))
+              )
             )}
           </div>
+        </div>
         </div>
       </DialogContent>
     </Dialog>

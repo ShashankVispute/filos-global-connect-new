@@ -1,8 +1,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Globe, TrendingUp, MapPin, Users, Search } from "lucide-react";
-import { useState } from "react";
-import { useAppState } from "@/hooks/useAppState";
+import { Globe, TrendingUp, MapPin, Users, Search, UserPlus, UserCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentProfileId } from "@/hooks/useCurrentProfileId";
+import { clipsApi } from "@/services/clipsApi";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 interface GlobalModalProps {
   open: boolean;
@@ -10,23 +14,123 @@ interface GlobalModalProps {
 }
 
 const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
-  const { posts } = useAppState();
+  const { profileId: currentProfileId } = useCurrentProfileId();
   const { toast } = useToast();
 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-    if (query.trim()) {
-      const results = posts.filter(post => 
-        post.content.caption.toLowerCase().includes(query.toLowerCase()) ||
-        post.author.username.toLowerCase().includes(query.toLowerCase()) ||
-        post.content.location?.toLowerCase().includes(query.toLowerCase())
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim().toLowerCase());
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const getRank = (query: string, profile: { username: string; display_name: string; bio: string | null }) => {
+    const username = profile.username.toLowerCase();
+    const displayName = profile.display_name.toLowerCase();
+    const bio = (profile.bio || "").toLowerCase();
+
+    if (username === query) return 0;
+    if (username.startsWith(query)) return 1;
+    if (displayName.startsWith(query)) return 2;
+    if (username.includes(query)) return 3;
+    if (displayName.includes(query)) return 4;
+    if (bio.includes(query)) return 5;
+    return 6;
+  };
+
+  useEffect(() => {
+    const runSearch = async () => {
+      if (!debouncedQuery) {
+        setSearchResults([]);
+        return;
+      }
+
+      setSearching(true);
+      const safeQuery = debouncedQuery.replace(/[,%]/g, " ");
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url, bio")
+        .or(
+          `username.ilike.%${safeQuery}%,display_name.ilike.%${safeQuery}%,bio.ilike.%${safeQuery}%`
+        )
+        .limit(25);
+
+      if (error) {
+        setSearching(false);
+        toast({
+          title: "Search failed",
+          description: "Could not fetch accounts right now.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const rows = data || [];
+      const sorted = [...rows].sort((a: any, b: any) => {
+        const rankA = getRank(safeQuery, a);
+        const rankB = getRank(safeQuery, b);
+        if (rankA !== rankB) return rankA - rankB;
+        return a.username.localeCompare(b.username);
+      });
+
+      let following = new Set<string>();
+      if (currentProfileId && sorted.length > 0) {
+        const ids = sorted.map((p: any) => p.id).filter(Boolean);
+        const followsRes = await (supabase as any)
+          .from("profile_follows")
+          .select("following_profile_id")
+          .eq("follower_profile_id", currentProfileId)
+          .in("following_profile_id", ids);
+
+        following = new Set((followsRes.data || []).map((f: any) => f.following_profile_id));
+      }
+
+      setSearchResults(
+        sorted.map((profile: any) => ({
+          ...profile,
+          isFollowing: following.has(profile.id),
+        }))
       );
-      setSearchResults(results);
-    } else {
-      setSearchResults([]);
+      setSearching(false);
+    };
+
+    runSearch();
+  }, [currentProfileId, debouncedQuery, toast]);
+
+  const toggleFollow = async (targetProfileId: string, isFollowing: boolean) => {
+    if (!currentProfileId) {
+      toast({ title: "Sign in required", description: "Please sign in to follow people." });
+      return;
     }
+
+    if (targetProfileId === currentProfileId) {
+      return;
+    }
+
+    setSearchResults((prev) =>
+      prev.map((row) => (row.id === targetProfileId ? { ...row, isFollowing: !isFollowing } : row))
+    );
+
+    try {
+      await clipsApi.toggleFollow(currentProfileId, targetProfileId, isFollowing);
+    } catch {
+      setSearchResults((prev) =>
+        prev.map((row) => (row.id === targetProfileId ? { ...row, isFollowing } : row))
+      );
+      toast({ title: "Action failed", description: "Could not update follow status.", variant: "destructive" });
+    }
+  };
+
+  const openProfile = (username: string) => {
+    onOpenChange(false);
+    navigate(`/profile/${username}`);
   };
 
   const handleFeatureClick = (title: string) => {
@@ -69,7 +173,7 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
             Global Search & Features
           </DialogTitle>
           <DialogDescription>
-            Search for posts, users, and discover global content
+            Search user accounts and discover global content
           </DialogDescription>
         </DialogHeader>
         
@@ -78,9 +182,9 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search posts, users, locations..."
+            placeholder="Search users by username, name, or bio..."
             value={searchQuery}
-            onChange={(e) => handleSearch(e.target.value)}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2 bg-muted rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
           />
         </div>
@@ -90,16 +194,46 @@ const GlobalModal = ({ open, onOpenChange }: GlobalModalProps) => {
           {searchQuery && (
             <div>
               <h3 className="text-sm font-semibold mb-2">Search Results ({searchResults.length})</h3>
-              {searchResults.length > 0 ? (
-                <div className="grid grid-cols-3 gap-1">
-                  {searchResults.map((post) => (
-                    <div key={post.id} className="aspect-square relative overflow-hidden rounded-md">
+              {searching ? (
+                <p className="text-sm text-muted-foreground text-center py-4">Searching...</p>
+              ) : searchResults.length > 0 ? (
+                <div className="space-y-2">
+                  {searchResults.map((user) => (
+                    <button
+                      key={user.id}
+                      type="button"
+                      onClick={() => openProfile(user.username)}
+                      className="w-full text-left flex items-center gap-3 p-3 border border-border/50 rounded-lg hover:bg-muted/50 transition-colors"
+                    >
                       <img
-                        src={post.content.media[0]}
-                        alt={post.content.caption}
-                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                        src={user.avatar_url || "/placeholder.svg"}
+                        alt={user.username}
+                        className="w-11 h-11 rounded-full object-cover"
                       />
-                    </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold truncate">@{user.username}</p>
+                        <p className="text-xs text-muted-foreground truncate">{user.display_name}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant={user.isFollowing ? "secondary" : "default"}
+                        disabled={user.id === currentProfileId}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFollow(user.id, user.isFollowing);
+                        }}
+                      >
+                        {user.isFollowing ? (
+                          <>
+                            <UserCheck size={14} className="mr-1" /> Following
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus size={14} className="mr-1" /> Follow
+                          </>
+                        )}
+                      </Button>
+                    </button>
                   ))}
                 </div>
               ) : (
