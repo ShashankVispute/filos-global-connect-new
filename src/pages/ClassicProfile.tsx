@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Settings, Grid3x3, Film, Bookmark, Pencil, Share2, Plus, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useCurrentProfileId } from '@/hooks/useCurrentProfileId';
@@ -192,22 +192,25 @@ const Grid = ({ items, emptyLabel }: { items: string[]; emptyLabel: string }) =>
 
 const SavedGrid = ({ profileId }: { profileId: string | null }) => {
   const [items, setItems] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  if (!loaded && profileId) {
-    setLoaded(true);
-    supabase
-      .from('post_saves')
-      .select('post_id, posts:post_id ( media_url, thumbnail_url )')
-      .eq('profile_id', profileId)
-      .then(({ data }) => {
-        if (!data) return;
-        setItems(
-          (data as any[])
-            .map(r => r.posts?.media_url || r.posts?.thumbnail_url || '')
-            .filter(Boolean),
-        );
-      });
-  }
+  useEffect(() => {
+    if (!profileId) return;
+    let active = true;
+    (async () => {
+      const { data: saves } = await supabase
+        .from('post_saves')
+        .select('post_id')
+        .eq('profile_id', profileId);
+      const ids = (saves ?? []).map((s: any) => s.post_id);
+      if (!ids.length || !active) return;
+      const { data: posts } = await supabase
+        .from('posts')
+        .select('media_url, thumbnail_url')
+        .in('id', ids);
+      if (!active) return;
+      setItems((posts ?? []).map((p: any) => p.media_url || p.thumbnail_url).filter(Boolean));
+    })();
+    return () => { active = false; };
+  }, [profileId]);
   return <Grid items={items} emptyLabel="Nothing saved yet" />;
 };
 
