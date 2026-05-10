@@ -14,6 +14,190 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_campaigns: {
+        Row: {
+          budget: number | null
+          business_profile_id: string
+          caption: string | null
+          click_url: string | null
+          clicks: number
+          created_at: string
+          creative_url: string | null
+          ends_at: string | null
+          id: string
+          impressions: number
+          starts_at: string | null
+          status: string
+          target: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          budget?: number | null
+          business_profile_id: string
+          caption?: string | null
+          click_url?: string | null
+          clicks?: number
+          created_at?: string
+          creative_url?: string | null
+          ends_at?: string | null
+          id?: string
+          impressions?: number
+          starts_at?: string | null
+          status?: string
+          target?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          budget?: number | null
+          business_profile_id?: string
+          caption?: string | null
+          click_url?: string | null
+          clicks?: number
+          created_at?: string
+          creative_url?: string | null
+          ends_at?: string | null
+          id?: string
+          impressions?: number
+          starts_at?: string | null
+          status?: string
+          target?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_campaigns_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_profiles: {
+        Row: {
+          business_name: string
+          category: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          description: string | null
+          id: string
+          location: string | null
+          logo_url: string | null
+          profile_id: string
+          social_links: Json
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          business_name: string
+          category?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          location?: string | null
+          logo_url?: string | null
+          profile_id: string
+          social_links?: Json
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          business_name?: string
+          category?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          location?: string | null
+          logo_url?: string | null
+          profile_id?: string
+          social_links?: Json
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
+      campaigns: {
+        Row: {
+          brief_url: string | null
+          budget_max: number | null
+          budget_min: number | null
+          business_profile_id: string
+          collaboration_type: string
+          created_at: string
+          description: string | null
+          ends_at: string | null
+          follower_max: number | null
+          follower_min: number
+          id: string
+          is_exclusive: boolean
+          platforms: string[]
+          starts_at: string | null
+          status: string
+          target_locations: string[]
+          target_niches: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          brief_url?: string | null
+          budget_max?: number | null
+          budget_min?: number | null
+          business_profile_id: string
+          collaboration_type?: string
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          follower_max?: number | null
+          follower_min?: number
+          id?: string
+          is_exclusive?: boolean
+          platforms?: string[]
+          starts_at?: string | null
+          status?: string
+          target_locations?: string[]
+          target_niches?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          brief_url?: string | null
+          budget_max?: number | null
+          budget_min?: number | null
+          business_profile_id?: string
+          collaboration_type?: string
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          follower_max?: number | null
+          follower_min?: number
+          id?: string
+          is_exclusive?: boolean
+          platforms?: string[]
+          starts_at?: string | null
+          status?: string
+          target_locations?: string[]
+          target_niches?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clip_comments: {
         Row: {
           clip_id: string
@@ -85,6 +269,105 @@ export type Database = {
           reporter_profile_id?: string
         }
         Relationships: []
+      }
+      collab_messages: {
+        Row: {
+          attachment_url: string | null
+          content: string
+          created_at: string
+          id: string
+          request_id: string
+          sender_profile_id: string
+        }
+        Insert: {
+          attachment_url?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          request_id: string
+          sender_profile_id: string
+        }
+        Update: {
+          attachment_url?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          sender_profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collab_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "collab_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collab_requests: {
+        Row: {
+          business_profile_id: string
+          campaign_id: string | null
+          created_at: string
+          creator_profile_id: string
+          deliverables: Json
+          id: string
+          initiated_by: string
+          message: string | null
+          offer_amount: number | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          business_profile_id: string
+          campaign_id?: string | null
+          created_at?: string
+          creator_profile_id: string
+          deliverables?: Json
+          id?: string
+          initiated_by: string
+          message?: string | null
+          offer_amount?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          business_profile_id?: string
+          campaign_id?: string | null
+          created_at?: string
+          creator_profile_id?: string
+          deliverables?: Json
+          id?: string
+          initiated_by?: string
+          message?: string | null
+          offer_amount?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collab_requests_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collab_requests_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collab_requests_creator_profile_id_fkey"
+            columns: ["creator_profile_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       conversation_participants: {
         Row: {
@@ -159,6 +442,93 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_profiles: {
+        Row: {
+          audience_demographics: Json
+          categories: string[]
+          created_at: string
+          engagement_rate: number
+          follower_count: number
+          id: string
+          location: string | null
+          media_kit_url: string | null
+          niche: string | null
+          platforms: string[]
+          profile_id: string
+          rate_card: Json
+          social_links: Json
+          updated_at: string
+        }
+        Insert: {
+          audience_demographics?: Json
+          categories?: string[]
+          created_at?: string
+          engagement_rate?: number
+          follower_count?: number
+          id?: string
+          location?: string | null
+          media_kit_url?: string | null
+          niche?: string | null
+          platforms?: string[]
+          profile_id: string
+          rate_card?: Json
+          social_links?: Json
+          updated_at?: string
+        }
+        Update: {
+          audience_demographics?: Json
+          categories?: string[]
+          created_at?: string
+          engagement_rate?: number
+          follower_count?: number
+          id?: string
+          location?: string | null
+          media_kit_url?: string | null
+          niche?: string | null
+          platforms?: string[]
+          profile_id?: string
+          rate_card?: Json
+          social_links?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      creator_shortlist: {
+        Row: {
+          business_profile_id: string
+          created_at: string
+          creator_profile_id: string
+          id: string
+        }
+        Insert: {
+          business_profile_id: string
+          created_at?: string
+          creator_profile_id: string
+          id?: string
+        }
+        Update: {
+          business_profile_id?: string
+          created_at?: string
+          creator_profile_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_shortlist_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_shortlist_creator_profile_id_fkey"
+            columns: ["creator_profile_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -490,6 +860,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_type: string
           age: number | null
           avatar_url: string | null
           bio: string | null
@@ -515,6 +886,7 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          account_type?: string
           age?: number | null
           avatar_url?: string | null
           bio?: string | null
@@ -540,6 +912,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          account_type?: string
           age?: number | null
           avatar_url?: string | null
           bio?: string | null
