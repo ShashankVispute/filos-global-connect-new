@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Share2, MoreHorizontal, Plus, Palette, Pencil } from "lucide-react";
+import { Share2, MoreHorizontal, Plus, Palette, Pencil, LayoutGrid } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
 
@@ -73,6 +73,16 @@ const Profile = () => {
     }
   };
 
+  const switchToClassic = async () => {
+    try {
+      await updateProfile({ profile_mode: 'classic' } as any);
+      toast.success('Switched to Classic profile');
+      window.location.reload();
+    } catch {
+      toast.error('Could not switch profile mode');
+    }
+  };
+
   if (loading || !profile) {
     return <ProfileSkeleton />;
   }
@@ -101,6 +111,13 @@ const Profile = () => {
             className={`p-2 rounded-full ${btnBg} transition-colors`}
           >
             <Palette size={18} className={iconColor} />
+          </button>
+          <button
+            onClick={switchToClassic}
+            className={`p-2 rounded-full ${btnBg} transition-colors`}
+            title="Switch to Classic profile"
+          >
+            <LayoutGrid size={18} className={iconColor} />
           </button>
           <button
             onClick={handleShareProfile}
