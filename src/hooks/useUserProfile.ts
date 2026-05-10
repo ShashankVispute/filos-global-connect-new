@@ -19,6 +19,9 @@ export interface UserProfile {
   currently_listening_artist: string | null;
   currently_listening_cover: string | null;
   created_at: string;
+  profile_mode?: 'expressive' | 'classic' | null;
+  ui_theme?: 'light' | 'dark' | 'system' | null;
+  website?: string | null;
 }
 
 export interface UserPost {

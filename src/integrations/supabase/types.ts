@@ -506,10 +506,13 @@ export type Database = {
           is_online: boolean
           joined_at: string | null
           last_seen: string | null
+          profile_mode: string
           relationship_status: string | null
+          ui_theme: string
           updated_at: string
           user_id: string | null
           username: string
+          website: string | null
         }
         Insert: {
           age?: number | null
@@ -528,10 +531,13 @@ export type Database = {
           is_online?: boolean
           joined_at?: string | null
           last_seen?: string | null
+          profile_mode?: string
           relationship_status?: string | null
+          ui_theme?: string
           updated_at?: string
           user_id?: string | null
           username: string
+          website?: string | null
         }
         Update: {
           age?: number | null
@@ -550,10 +556,13 @@ export type Database = {
           is_online?: boolean
           joined_at?: string | null
           last_seen?: string | null
+          profile_mode?: string
           relationship_status?: string | null
+          ui_theme?: string
           updated_at?: string
           user_id?: string | null
           username?: string
+          website?: string | null
         }
         Relationships: []
       }
