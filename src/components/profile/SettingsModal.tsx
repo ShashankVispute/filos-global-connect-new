@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info, Baby } from "lucide-react";
+import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info, Baby, Building2, Sparkles, Megaphone } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppState } from "@/hooks/useAppState";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +17,9 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
   const { likedPosts, savedPosts } = useAppState();
   const { toggleKidsMode } = useKidsMode();
   const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const go = (path: string) => { onOpenChange(false); navigate(path); };
 
   const handleEnterKidsMode = () => {
     toggleKidsMode();
@@ -30,6 +34,30 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
   };
 
   const settingsOptions = [
+    {
+      id: 'brand',
+      icon: Building2,
+      title: 'Brand Dashboard',
+      description: 'Run campaigns & find creators',
+      color: 'text-indigo-500',
+      action: () => go('/business'),
+    },
+    {
+      id: 'creator',
+      icon: Sparkles,
+      title: 'Creator Hub',
+      description: 'Discover deals & manage collabs',
+      color: 'text-amber-500',
+      action: () => go('/creator-hub'),
+    },
+    {
+      id: 'deals',
+      icon: Megaphone,
+      title: 'Deal Board',
+      description: 'Browse all open campaigns',
+      color: 'text-emerald-500',
+      action: () => go('/deals'),
+    },
     {
       id: 'kidsmode',
       icon: Baby,
