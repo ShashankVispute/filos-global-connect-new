@@ -4,6 +4,9 @@ import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/hooks/useAppState";
 import { useToast } from "@/hooks/use-toast";
+import FactCheckBadge from "@/components/moderation/FactCheckBadge";
+import ReportDialog from "@/components/moderation/ReportDialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Helper functions to extract tags and mentions from caption
 const extractTags = (caption: string): string[] => {
@@ -112,9 +115,16 @@ const PostCard = ({ post }: PostCardProps) => {
             )}
           </div>
         </div>
-        <button className="p-2 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group">
-          <MoreHorizontal size={16} className="text-muted-foreground group-hover:text-foreground transition-colors" />
-        </button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="p-2 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group">
+              <MoreHorizontal size={16} className="text-muted-foreground group-hover:text-foreground transition-colors" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-44 p-2">
+            <ReportDialog contentType="post" contentId={post.id} />
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Media */}
@@ -212,6 +222,15 @@ const PostCard = ({ post }: PostCardProps) => {
           onTagClick={(tag) => console.log('Tag clicked:', tag)}
           onMentionClick={(mention) => console.log('Mention clicked:', mention)}
         />
+
+        {/* AI Fact-check */}
+        <div className="mt-2">
+          <FactCheckBadge
+            postId={post.id}
+            text={post.content.caption}
+            mediaUrl={post.content.media?.[0]}
+          />
+        </div>
 
         {/* Comments Preview */}
         {post.engagement.comments > 0 && (
