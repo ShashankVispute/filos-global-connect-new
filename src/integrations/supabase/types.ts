@@ -369,6 +369,45 @@ export type Database = {
           },
         ]
       }
+      content_reports: {
+        Row: {
+          ai_analysis: Json | null
+          content_id: string
+          content_type: string
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reporter_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          ai_analysis?: Json | null
+          content_id: string
+          content_type: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reporter_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          ai_analysis?: Json | null
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reporter_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -583,6 +622,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      post_fact_checks: {
+        Row: {
+          checked_at: string
+          confidence: number
+          created_at: string
+          id: string
+          model: string | null
+          post_id: string
+          reasoning: string
+          sources: Json
+          updated_at: string
+          verdict: string
+        }
+        Insert: {
+          checked_at?: string
+          confidence?: number
+          created_at?: string
+          id?: string
+          model?: string | null
+          post_id: string
+          reasoning?: string
+          sources?: Json
+          updated_at?: string
+          verdict: string
+        }
+        Update: {
+          checked_at?: string
+          confidence?: number
+          created_at?: string
+          id?: string
+          model?: string | null
+          post_id?: string
+          reasoning?: string
+          sources?: Json
+          updated_at?: string
+          verdict?: string
+        }
+        Relationships: []
       }
       post_likes: {
         Row: {
@@ -978,6 +1056,27 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -987,9 +1086,16 @@ export type Database = {
         Args: { base_value: string }
         Returns: string
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1116,6 +1222,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
