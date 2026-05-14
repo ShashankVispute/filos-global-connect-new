@@ -447,8 +447,15 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
         <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-left-4 duration-300">
         <DialogHeader className="px-4 py-3 border-b border-border bg-background/95 backdrop-blur">
-          <DialogTitle>Messages</DialogTitle>
-          <DialogDescription>Chats, followers and following</DialogDescription>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close messages">
+              <ArrowLeft size={20} />
+            </Button>
+            <div className="flex-1">
+              <DialogTitle>Messages</DialogTitle>
+              <DialogDescription>Chats, followers and following</DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
         
         <div className="space-y-4 p-4 flex-1 overflow-hidden">
