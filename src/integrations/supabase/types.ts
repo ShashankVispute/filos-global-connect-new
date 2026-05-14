@@ -623,6 +623,90 @@ export type Database = {
           },
         ]
       }
+      post_boosts: {
+        Row: {
+          budget: number
+          clicks: number
+          created_at: string
+          duration_days: number
+          ends_at: string | null
+          estimated_reach: number
+          id: string
+          impressions: number
+          payment_status: string
+          post_id: string
+          profile_id: string
+          starts_at: string
+          status: string
+          target_audience: string | null
+          updated_at: string
+        }
+        Insert: {
+          budget?: number
+          clicks?: number
+          created_at?: string
+          duration_days?: number
+          ends_at?: string | null
+          estimated_reach?: number
+          id?: string
+          impressions?: number
+          payment_status?: string
+          post_id: string
+          profile_id: string
+          starts_at?: string
+          status?: string
+          target_audience?: string | null
+          updated_at?: string
+        }
+        Update: {
+          budget?: number
+          clicks?: number
+          created_at?: string
+          duration_days?: number
+          ends_at?: string | null
+          estimated_reach?: number
+          id?: string
+          impressions?: number
+          payment_status?: string
+          post_id?: string
+          profile_id?: string
+          starts_at?: string
+          status?: string
+          target_audience?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      post_comments: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          parent_comment_id: string | null
+          post_id: string
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          parent_comment_id?: string | null
+          post_id: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          parent_comment_id?: string | null
+          post_id?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       post_fact_checks: {
         Row: {
           checked_at: string
@@ -718,6 +802,7 @@ export type Database = {
           tags: string[] | null
           thumbnail_url: string | null
           updated_at: string | null
+          views_count: number
         }
         Insert: {
           caption?: string | null
@@ -732,6 +817,7 @@ export type Database = {
           tags?: string[] | null
           thumbnail_url?: string | null
           updated_at?: string | null
+          views_count?: number
         }
         Update: {
           caption?: string | null
@@ -746,6 +832,7 @@ export type Database = {
           tags?: string[] | null
           thumbnail_url?: string | null
           updated_at?: string | null
+          views_count?: number
         }
         Relationships: [
           {
