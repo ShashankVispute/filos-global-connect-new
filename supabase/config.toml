@@ -1,1 +1,4 @@
 project_id = "lmrojjgxxsuxsjwjxxhq"
+
+[functions.ai-friend]
+verify_jwt = false
