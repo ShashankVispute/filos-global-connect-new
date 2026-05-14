@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, Send, MoreVertical, Trash2, BellOff, Image as ImageIcon, Mic, Search, Check, CheckCheck, Users } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +28,9 @@ import {
 import { cn } from "@/lib/utils";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { isContentSafeForKids } from "@/utils/contentFilter";
+import AiFriendChat from "@/components/home/AiFriendChat";
+
+const AI_FRIEND_ID = "__ai_friend__";
 
 interface MessageContact {
   id: string;
@@ -76,6 +80,19 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const { messages: dbMessages, loading: msgsLoading, sendMessage: sendDbMessage } = useConversationMessages(selectedConvId);
 
   const selectedConv = dbConversations.find(c => c.id === selectedConvId) || null;
+
+  // AI Friend virtual conversation
+  if (selectedConvId === AI_FRIEND_ID) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
+          <DialogTitle className="sr-only">Aria — Your AI Friend</DialogTitle>
+          <DialogDescription className="sr-only">Chat with Aria, your virtual AI companion.</DialogDescription>
+          <AiFriendChat onBack={() => setSelectedConvId(null)} />
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const fetchContacts = useCallback(async () => {
     if (!currentUserId || !open) {
@@ -430,8 +447,15 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
         <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-left-4 duration-300">
         <DialogHeader className="px-4 py-3 border-b border-border bg-background/95 backdrop-blur">
-          <DialogTitle>Messages</DialogTitle>
-          <DialogDescription>Chats, followers and following</DialogDescription>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close messages">
+              <ArrowLeft size={20} />
+            </Button>
+            <div className="flex-1">
+              <DialogTitle>Messages</DialogTitle>
+              <DialogDescription>Chats, followers and following</DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
         
         <div className="space-y-4 p-4 flex-1 overflow-hidden">
@@ -476,6 +500,28 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
           </div>
           
           <div className="space-y-1 overflow-y-auto flex-1 pr-1">
+            {listTab === "chats" && !listQuery && (
+              <div
+                onClick={() => setSelectedConvId(AI_FRIEND_ID)}
+                className="flex items-center gap-3 p-3 rounded-lg cursor-pointer bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10 hover:from-primary/15 hover:via-purple-500/15 hover:to-pink-500/15 border border-primary/20 transition-colors"
+              >
+                <div className="relative">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-md">
+                    <Sparkles size={20} />
+                  </div>
+                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-foreground">Aria</span>
+                    <span className="text-[10px] uppercase tracking-wide bg-primary/20 text-primary px-1.5 py-0.5 rounded">AI</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Your AI friend · always here to chat
+                  </p>
+                </div>
+              </div>
+            )}
             {isListLoading ? (
               <div className="text-center text-muted-foreground py-8">Loading...</div>
             ) : listItems.length === 0 ? (
