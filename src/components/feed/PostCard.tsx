@@ -1,12 +1,17 @@
-import { useState } from "react";
-import { Heart, MessageCircle, Share, MoreHorizontal, Play, Bookmark } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Heart, MessageCircle, Share, MoreHorizontal, Play, Bookmark, Rocket, BarChart3 } from "lucide-react";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/hooks/useAppState";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import FactCheckBadge from "@/components/moderation/FactCheckBadge";
 import ReportDialog from "@/components/moderation/ReportDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import CommentsSheet from "@/components/post/CommentsSheet";
+import PostAnalyticsModal from "@/components/post/PostAnalyticsModal";
+import BoostPostModal from "@/components/post/BoostPostModal";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentProfileId } from "@/hooks/useCurrentProfileId";
 
 // Helper functions to extract tags and mentions from caption
 const extractTags = (caption: string): string[] => {
@@ -45,42 +50,48 @@ interface PostCardProps {
 
 const PostCard = ({ post }: PostCardProps) => {
   const { updatePostLike, updatePostComment, updatePostShare, toggleSavePost, savedPosts } = useAppState();
-  const { toast } = useToast();
-  
+  const { profileId } = useCurrentProfileId();
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [boostOpen, setBoostOpen] = useState(false);
+  const [commentCount, setCommentCount] = useState(post.engagement.comments);
+  const isUuid = /^[0-9a-f-]{36}$/i.test(post.id);
+
+  // Track view (best-effort, only for real DB posts)
+  useEffect(() => {
+    if (!isUuid) return;
+    (async () => {
+      const sb = supabase as any;
+      const { data } = await sb.from("posts").select("views_count").eq("id", post.id).maybeSingle();
+      if (data) await sb.from("posts").update({ views_count: (data.views_count || 0) + 1 }).eq("id", post.id);
+    })().catch(() => {});
+  }, [post.id]);
+
   const isPostSaved = savedPosts.some(p => p.id === post.id);
+  const isOwner = !!profileId && isUuid; // owner UI gated on real DB post
 
   const handleLike = () => {
     updatePostLike(post.id);
-    if (!post.engagement.isLiked) {
-      toast({
-        title: "❤️ Liked!",
-        description: `You liked ${post.author.username}'s post`,
-      });
-    }
   };
 
-  const handleComment = () => {
-    updatePostComment(post.id);
-    toast({
-      title: "💬 Comment Added",
-      description: "Your comment has been posted",
-    });
-  };
-
-  const handleShare = () => {
+  const handleShare = async () => {
     updatePostShare(post.id);
-    toast({
-      title: "📤 Post Shared",
-      description: "Post has been shared successfully",
-    });
+    const url = `${window.location.origin}/post/${post.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${post.author.username} on Filos`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied to clipboard");
+      }
+    } catch {
+      /* user cancelled */
+    }
   };
 
   const handleSave = () => {
     toggleSavePost(post.id);
-    toast({
-      title: isPostSaved ? "🔖 Removed from Saved" : "🔖 Post Saved",
-      description: isPostSaved ? "Post removed from your saved collection" : "Post saved to your collection",
-    });
+    toast(isPostSaved ? "Removed from saved" : "Saved to your collection");
   };
 
   return (
@@ -121,7 +132,23 @@ const PostCard = ({ post }: PostCardProps) => {
               <MoreHorizontal size={16} className="text-muted-foreground group-hover:text-foreground transition-colors" />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-44 p-2">
+          <PopoverContent align="end" className="w-48 p-2 space-y-1">
+            {isOwner && (
+              <>
+                <button
+                  onClick={() => setAnalyticsOpen(true)}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted text-left"
+                >
+                  <BarChart3 size={14} /> View insights
+                </button>
+                <button
+                  onClick={() => setBoostOpen(true)}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted text-left text-primary"
+                >
+                  <Rocket size={14} /> Boost post
+                </button>
+              </>
+            )}
             <ReportDialog contentType="post" contentId={post.id} />
           </PopoverContent>
         </Popover>
@@ -171,7 +198,7 @@ const PostCard = ({ post }: PostCardProps) => {
               />
             </button>
             <button 
-              onClick={handleComment}
+              onClick={() => setCommentsOpen(true)}
               className="p-1 rounded-lg hover:text-primary hover:bg-primary/10 transition-all duration-300 hover:scale-125"
             >
               <MessageCircle size={22} />
@@ -233,12 +260,31 @@ const PostCard = ({ post }: PostCardProps) => {
         </div>
 
         {/* Comments Preview */}
-        {post.engagement.comments > 0 && (
-          <button className="text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors">
-            View all {post.engagement.comments} comments
+        {commentCount > 0 && (
+          <button
+            onClick={() => setCommentsOpen(true)}
+            className="text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors"
+          >
+            View all {commentCount} comments
           </button>
         )}
       </div>
+
+      <CommentsSheet
+        open={commentsOpen}
+        onOpenChange={setCommentsOpen}
+        postId={post.id}
+        onCountChange={(n) => {
+          setCommentCount(n);
+          if (n > post.engagement.comments) updatePostComment(post.id);
+        }}
+      />
+      {isOwner && (
+        <>
+          <PostAnalyticsModal open={analyticsOpen} onOpenChange={setAnalyticsOpen} postId={post.id} />
+          <BoostPostModal open={boostOpen} onOpenChange={setBoostOpen} postId={post.id} />
+        </>
+      )}
     </article>
   );
 };
