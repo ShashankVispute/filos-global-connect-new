@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowLeft, Send, MoreVertical, Trash2, BellOff, Image as ImageIcon, Mic, Search, Check, CheckCheck, Users } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +28,9 @@ import {
 import { cn } from "@/lib/utils";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { isContentSafeForKids } from "@/utils/contentFilter";
+import AiFriendChat from "@/components/home/AiFriendChat";
+
+const AI_FRIEND_ID = "__ai_friend__";
 
 interface MessageContact {
   id: string;
@@ -76,6 +80,19 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   const { messages: dbMessages, loading: msgsLoading, sendMessage: sendDbMessage } = useConversationMessages(selectedConvId);
 
   const selectedConv = dbConversations.find(c => c.id === selectedConvId) || null;
+
+  // AI Friend virtual conversation
+  if (selectedConvId === AI_FRIEND_ID) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
+          <DialogTitle className="sr-only">Aria — Your AI Friend</DialogTitle>
+          <DialogDescription className="sr-only">Chat with Aria, your virtual AI companion.</DialogDescription>
+          <AiFriendChat onBack={() => setSelectedConvId(null)} />
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const fetchContacts = useCallback(async () => {
     if (!currentUserId || !open) {
