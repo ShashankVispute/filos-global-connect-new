@@ -500,6 +500,28 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
           </div>
           
           <div className="space-y-1 overflow-y-auto flex-1 pr-1">
+            {listTab === "chats" && !listQuery && (
+              <div
+                onClick={() => setSelectedConvId(AI_FRIEND_ID)}
+                className="flex items-center gap-3 p-3 rounded-lg cursor-pointer bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10 hover:from-primary/15 hover:via-purple-500/15 hover:to-pink-500/15 border border-primary/20 transition-colors"
+              >
+                <div className="relative">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-md">
+                    <Sparkles size={20} />
+                  </div>
+                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-foreground">Aria</span>
+                    <span className="text-[10px] uppercase tracking-wide bg-primary/20 text-primary px-1.5 py-0.5 rounded">AI</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Your AI friend · always here to chat
+                  </p>
+                </div>
+              </div>
+            )}
             {isListLoading ? (
               <div className="text-center text-muted-foreground py-8">Loading...</div>
             ) : listItems.length === 0 ? (
