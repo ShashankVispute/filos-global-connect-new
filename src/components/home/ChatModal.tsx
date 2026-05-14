@@ -81,19 +81,6 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
 
   const selectedConv = dbConversations.find(c => c.id === selectedConvId) || null;
 
-  // AI Friend virtual conversation
-  if (selectedConvId === AI_FRIEND_ID) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
-          <DialogTitle className="sr-only">Aria — Your AI Friend</DialogTitle>
-          <DialogDescription className="sr-only">Chat with Aria, your virtual AI companion.</DialogDescription>
-          <AiFriendChat onBack={() => setSelectedConvId(null)} />
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   const fetchContacts = useCallback(async () => {
     if (!currentUserId || !open) {
       setFollowers([]);
