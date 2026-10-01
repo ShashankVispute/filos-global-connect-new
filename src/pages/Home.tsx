@@ -6,6 +6,7 @@ import { useAppState } from "@/hooks/useAppState";
 import { useStories } from "@/contexts/StoriesContext";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { filterPostsForKids } from "@/utils/contentFilter";
+import DropsStrip from "@/components/drops/DropsStrip";
 
 const Home = () => {
   const [refreshing, setRefreshing] = useState(false);
@@ -44,6 +45,8 @@ const Home = () => {
           ))}
         </div>
       </div>
+
+      <DropsStrip />
 
       {/* Feed */}
       <main className="px-4 py-6 pb-24 max-w-md mx-auto">

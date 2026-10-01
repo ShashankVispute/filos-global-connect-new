@@ -12,6 +12,9 @@ import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
+import CreateDrop from "./pages/drops/CreateDrop";
+import DropDetail from "./pages/drops/DropDetail";
+import DropsDiscover from "./pages/drops/DropsDiscover";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +36,10 @@ const App = () => (
             <Route path="/clips/:clipId" element={<ProtectedRoute><Clips /></ProtectedRoute>} />
             <Route path="/creator/:profileId" element={<ProtectedRoute><CreatorProfile /></ProtectedRoute>} />
             <Route path="/profile/:username" element={<ProtectedRoute><CreatorProfile /></ProtectedRoute>} />
+            <Route path="/drops" element={<ProtectedRoute><DropsDiscover /></ProtectedRoute>} />
+            <Route path="/drops/nearby" element={<ProtectedRoute><DropsDiscover /></ProtectedRoute>} />
+            <Route path="/drops/new" element={<ProtectedRoute><CreateDrop /></ProtectedRoute>} />
+            <Route path="/drops/:id" element={<ProtectedRoute><DropDetail /></ProtectedRoute>} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
