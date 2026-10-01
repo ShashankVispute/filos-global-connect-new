@@ -572,6 +572,274 @@ export type Database = {
           },
         ]
       }
+      drop_comments: {
+        Row: {
+          content: string
+          created_at: string
+          drop_id: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          drop_id: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          drop_id?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_comments_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_contributions: {
+        Row: {
+          created_at: string
+          drop_id: string
+          id: string
+          kind: string
+          media_url: string | null
+          profile_id: string
+          text_content: string | null
+        }
+        Insert: {
+          created_at?: string
+          drop_id: string
+          id?: string
+          kind: string
+          media_url?: string | null
+          profile_id: string
+          text_content?: string | null
+        }
+        Update: {
+          created_at?: string
+          drop_id?: string
+          id?: string
+          kind?: string
+          media_url?: string | null
+          profile_id?: string
+          text_content?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_contributions_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_members: {
+        Row: {
+          created_at: string
+          drop_id: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          drop_id: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          drop_id?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_members_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_memories: {
+        Row: {
+          created_at: string
+          drop_id: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          drop_id: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          drop_id?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_memories_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_poll_votes: {
+        Row: {
+          created_at: string
+          drop_id: string
+          id: string
+          option_index: number
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          drop_id: string
+          id?: string
+          option_index: number
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          drop_id?: string
+          id?: string
+          option_index?: number
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_poll_votes_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_reactions: {
+        Row: {
+          contribution_id: string | null
+          created_at: string
+          drop_id: string
+          emoji: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          contribution_id?: string | null
+          created_at?: string
+          drop_id: string
+          emoji: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          contribution_id?: string | null
+          created_at?: string
+          drop_id?: string
+          emoji?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_reactions_contribution_id_fkey"
+            columns: ["contribution_id"]
+            isOneToOne: false
+            referencedRelation: "drop_contributions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drop_reactions_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drops: {
+        Row: {
+          caption: string | null
+          category: string
+          contribute: string
+          cover_url: string | null
+          created_at: string
+          drop_type: string
+          event_info: Json | null
+          expires_at: string
+          id: string
+          lat: number | null
+          lng: number | null
+          location_name: string | null
+          music_artist: string | null
+          music_title: string | null
+          poll: Json | null
+          profile_id: string
+          stickers: Json
+          title: string
+          visibility: string
+        }
+        Insert: {
+          caption?: string | null
+          category?: string
+          contribute?: string
+          cover_url?: string | null
+          created_at?: string
+          drop_type?: string
+          event_info?: Json | null
+          expires_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          location_name?: string | null
+          music_artist?: string | null
+          music_title?: string | null
+          poll?: Json | null
+          profile_id: string
+          stickers?: Json
+          title: string
+          visibility?: string
+        }
+        Update: {
+          caption?: string | null
+          category?: string
+          contribute?: string
+          cover_url?: string | null
+          created_at?: string
+          drop_type?: string
+          event_info?: Json | null
+          expires_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          location_name?: string | null
+          music_artist?: string | null
+          music_title?: string | null
+          poll?: Json | null
+          profile_id?: string
+          stickers?: Json
+          title?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string
@@ -1169,6 +1437,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_contribute_drop: {
+        Args: { _drop_id: string; _uid: string }
+        Returns: boolean
+      }
+      can_view_drop: {
+        Args: { _drop_id: string; _uid: string }
+        Returns: boolean
+      }
       generate_unique_username: {
         Args: { base_value: string }
         Returns: string
