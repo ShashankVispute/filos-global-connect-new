@@ -1,106 +1,29 @@
-## Filos: Next-Gen AI Social Platform — Implementation Plan
+# FILOS Drops — Implementation Plan
 
-A staged plan to evolve the existing Filos app (React + Vite + Tailwind + Lovable Cloud/Supabase) into a multi-role, AI-powered social platform with Instagram-style UX, brand collaborations, and AI trust features.
+"Don't just post it. Drop it." Drops are temporary (24h), collaborative moments around a place, event or purpose. Built on the existing auth, profiles, media storage, messaging and AI setup — nothing working gets rewritten.
 
----
+## Phase 1 — Core Drops (this build)
+1. **Create Drop** (full-screen, story-style): photo/video/text, caption, location (browser GPS + place name), music (title/artist tag), stickers (emoji/text overlays), poll, event info (title, date, venue). Voice note recorded in-browser.
+2. **Privacy step**: "Who can see?" Friends / Circle / Nearby / Public, and "Who can contribute?" Only me / Invited / Friends / Anyone.
+3. **Temporary**: every Drop expires after 24h with a live countdown; expired Drops are hidden unless saved to Memories.
+4. **Drop detail page**: header with title, place, live "people here" count and avatars; content tabs All / Photos / Videos / Text / Voice; "Add to the Drop" button for contributors.
+5. **Story viewer**: tap through contributions with progress bars, sticker/caption/location overlays, reactions, and a message box (like the reference screenshot).
+6. **Live together**: new contributions, reactions, comments and poll votes appear instantly for everyone viewing.
+7. **Join Drop**: join button, member list, "and N others are here".
+8. **Discover**: "Drops Near You" with filters (All / Events / Food / College / Creators), sorted by distance, plus a Drops strip on Home.
+9. **Memories**: "Save to Memories" keeps a private copy after expiry; Memories tab on profile.
 
-### Phase 1 — Normal Profile Mode (Instagram-like)
+## Phase 2 — AI & Growth (next build)
+- AI Highlights screen: best-moments summary, auto captions, smart grouping (stage / friends / food), translation.
+- Drop Challenges (#MyCityDrop, #CollegeVibes, #FoodDrop) and invite-friends growth loop.
+- Notifications for joins, contributions and expiring Drops; Drop search.
+- A map view for nearby Drops.
 
-Add a clean, minimal profile experience alongside the existing "vibes" profile.
-
-- New `profile_mode` column on `profiles`: `'expressive' | 'classic'` (default: existing users keep `expressive`).
-- New `ClassicProfile.tsx` page component:
-  - White/dark theme via existing semantic tokens (no hardcoded colors).
-  - Header: avatar, display name, username, bio, website link.
-  - Stats row: posts / followers / following (clickable → list modals).
-  - Action buttons: Follow / Message / Share.
-  - Tabs: Posts grid (3-col), Reels (vertical thumbs), Tagged.
-  - Story highlights row (circular).
-- Toggle in Settings → "Profile Style: Expressive / Classic".
-- Dark mode toggle stored in `profiles.ui_theme` (`'light' | 'dark' | 'system'`).
-- Reuse existing `useUserProfile`, `posts`, `clips` data — no schema duplication.
-
----
-
-### Phase 2 — Role-Based Accounts (User / MSME / Creator)
-
-Extend signup into a multi-step onboarding with role selection.
-
-- DB changes:
-  - Add `account_type` enum: `'user' | 'msme' | 'creator'` on `profiles`.
-  - New `business_profiles` table (msme): business_name, category, website, description, logo_url, contact_email, contact_phone, social_links jsonb.
-  - New `creator_profiles` table: niche, categories[], social_links jsonb, media_kit_url, audience_demographics jsonb, rate_card jsonb.
-  - RLS: owners manage their own row; public read on display fields.
-- Onboarding flow (`/auth/onboarding`):
-  - Step 1: Pick role (3 cards).
-  - Step 2: Common fields (name, username, avatar, bio, interests).
-  - Step 3: Role-specific fields (rendered conditionally).
-  - Step 4: Done → redirect to feed.
-- Update `handle_new_user()` trigger to default `account_type='user'`; onboarding upgrades it.
-- Role badges on profiles ("MSME", "Creator").
-
----
-
-### Phase 3 — Ads & Collaboration Marketplace
-
-- DB:
-  - `ad_campaigns` (msme owner, title, creative_url, target jsonb {interests, age_range, location, categories}, budget, status, starts_at, ends_at, metrics jsonb).
-  - `collab_requests` (business_id, creator_id, message, offer_amount, deliverables jsonb, status: pending/accepted/rejected/completed).
-  - `collab_messages` (thread per request, reuses messages pattern).
-- MSME Dashboard (`/business/dashboard`):
-  - Create Campaign wizard, audience targeting, budget.
-  - Campaign analytics (impressions, clicks, CTR — start with computed from `ad_impressions` table).
-  - Creator search with filters (niche, follower range, engagement).
-  - Send collab request flow.
-- Creator Dashboard (`/creator/dashboard`):
-  - Inbox of brand offers with accept/reject.
-  - Active partnerships, earnings overview, performance per campaign.
-- Feed integration: ad slots every N posts marked with "Sponsored" label.
-
----
-
-### Phase 4 — AI Fact-Check System
-
-Use Lovable AI Gateway via edge function (no extra keys).
-
-- New edge function `fact-check`:
-  - Input: post text + media URLs.
-  - Calls `google/gemini-3-flash-preview` with structured tool-call output: `{ verdict: 'verified'|'suspicious'|'false'|'unverifiable', confidence: 0-1, reasoning, sources[] }`.
-  - Stores result in `post_fact_checks` table (post_id, verdict, confidence, reasoning, checked_at).
-- Trigger: on post create (background fetch), and on-demand "Re-check" button.
-- UI:
-  - Badge under caption: ✓ AI Verified / ⚠ Suspicious / ✕ Likely False.
-  - Tap → modal with reasoning + sources.
-  - Auto warning overlay on `false` content (click-through).
-- Reports table `content_reports` for user-flagged misinformation, processed by same function.
-
----
-
-### Phase 5 — Cross-Cutting Polish
-
-- Realtime: subscribe to `collab_requests` and `ad_campaigns` for live dashboards.
-- Skeletons for new pages (classic profile, dashboards).
-- Storage buckets: `business-logos`, `media-kits` (RLS: owner write, public read).
-- All new colors/tokens added to `index.css` + `tailwind.config.ts` (HSL semantic tokens).
-
----
-
-### Suggested build order (one phase per prompt)
-
-1. **Phase 1** — Classic Profile + dark mode (frontend-heavy, 1 migration).
-2. **Phase 2** — Role onboarding + role tables (largest schema change).
-3. **Phase 3** — Ads + collab (depends on Phase 2).
-4. **Phase 4** — AI fact-check (independent, can ship anytime after Phase 1).
-
----
-
-### Technical notes
-
-- All AI runs server-side via edge functions using `LOVABLE_API_KEY` (already present).
-- Roles enforced via a `user_roles` table + `has_role()` security definer function (avoids RLS recursion) for admin/moderator actions.
-- JWT/RBAC handled by Supabase Auth + RLS — no custom auth server needed.
-- Mobile-first; Capacitor Android already supported via existing `getOAuthRedirectUri()`.
-
----
-
-**Recommended next step:** approve this plan, then I'll implement **Phase 1 (Classic Profile + dark mode)** first since it's frontend-only and ships the most visible UX change fastest. Reply with which phase to start, or "all phases sequentially".
+## Technical details
+- New tables (each with grants + row-level security): `drops`, `drop_members`, `drop_contributions`, `drop_reactions`, `drop_comments`, `drop_polls`, `drop_poll_votes`, `drop_memories`, `drop_invites`.
+- Visibility is enforced on the server: a security-definer `can_view_drop(drop_id, profile_id)` and `can_contribute_drop(...)` check privacy, membership, follows and invites. Nearby uses lat/lng plus a distance function.
+- Expiry: `expires_at = created_at + 24h`; queries filter `expires_at > now()`; memories bypass this for the owner.
+- Media and voice notes go to the existing `media` bucket under `drops/<profile_id>/...`.
+- Realtime subscriptions on contributions, reactions, comments, votes and members, filtered by `drop_id`.
+- New routes: `/drops/new`, `/drops/:id`, `/drops/:id/view`, `/drops/nearby`; reuse SafeImage, skeleton loaders, honey-yellow/charcoal theme.
+- Music is a tag (title/artist), not licensed audio streaming.
