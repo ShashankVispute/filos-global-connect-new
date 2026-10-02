@@ -8,6 +8,13 @@
       "when": 1790862713659,
       "tag": "0000_create_drops",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790928752013,
+      "tag": "0001_drops_phase2",
+      "breakpoints": true
     }
   ]
 }

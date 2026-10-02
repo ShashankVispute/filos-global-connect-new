@@ -642,6 +642,50 @@ export type Database = {
           },
         ]
       }
+      drop_highlights: {
+        Row: {
+          best_moments: Json
+          contribution_count: number
+          created_at: string
+          drop_id: string
+          groups: Json
+          id: string
+          summary: string
+          translation: Json | null
+          updated_at: string
+        }
+        Insert: {
+          best_moments?: Json
+          contribution_count?: number
+          created_at?: string
+          drop_id: string
+          groups?: Json
+          id?: string
+          summary: string
+          translation?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          best_moments?: Json
+          contribution_count?: number
+          created_at?: string
+          drop_id?: string
+          groups?: Json
+          id?: string
+          summary?: string
+          translation?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_highlights_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: true
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drop_members: {
         Row: {
           created_at: string
@@ -693,6 +737,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "drop_memories_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          drop_id: string
+          id: string
+          is_read: boolean
+          kind: string
+          recipient_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          drop_id: string
+          id?: string
+          is_read?: boolean
+          kind: string
+          recipient_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          drop_id?: string
+          id?: string
+          is_read?: boolean
+          kind?: string
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_notifications_drop_id_fkey"
             columns: ["drop_id"]
             isOneToOne: false
             referencedRelation: "drops"
@@ -778,6 +860,7 @@ export type Database = {
         Row: {
           caption: string | null
           category: string
+          challenge: string | null
           contribute: string
           cover_url: string | null
           created_at: string
@@ -799,6 +882,7 @@ export type Database = {
         Insert: {
           caption?: string | null
           category?: string
+          challenge?: string | null
           contribute?: string
           cover_url?: string | null
           created_at?: string
@@ -820,6 +904,7 @@ export type Database = {
         Update: {
           caption?: string | null
           category?: string
+          challenge?: string | null
           contribute?: string
           cover_url?: string | null
           created_at?: string
