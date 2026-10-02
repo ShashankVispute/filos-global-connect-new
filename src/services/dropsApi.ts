@@ -12,7 +12,7 @@ export interface Drop {
   category: string; visibility: string; contribute: string; cover_url: string | null;
   location_name: string | null; lat: number | null; lng: number | null;
   music_title: string | null; music_artist: string | null;
-  stickers: Sticker[]; poll: Poll | null; event_info: EventInfo | null;
+  stickers: Sticker[]; poll: Poll | null; event_info: EventInfo | null; challenge?: string | null;
   created_at: string; expires_at: string;
 }
 
@@ -119,4 +119,44 @@ export function timeLeft(expires: string) {
   const ms = Math.max(0, new Date(expires).getTime() - Date.now());
   const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4), s = Math.floor((ms % 6e4) / 1000);
   return { ms, label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` };
+}
+
+export const CHALLENGES = [
+  { tag: 'MyCityDrop', title: '#MyCityDrop', sub: 'Show your city in 60 seconds', emoji: '🏙️' },
+  { tag: 'CollegeVibes', title: '#CollegeVibes', sub: 'Capture your college life', emoji: '🎓' },
+  { tag: 'FoodDrop', title: '#FoodDrop', sub: 'Share your favourite food spots', emoji: '🍜' },
+];
+
+export async function getHighlights(id: string) {
+  const { data } = await db.from('drop_highlights').select('*').eq('drop_id', id).maybeSingle();
+  return data;
+}
+export async function generateHighlights(dropId: string, language?: string | null) {
+  const { data, error } = await supabase.functions.invoke('drop-highlights', { body: { dropId, language: language || null } });
+  if (error) {
+    let msg = 'Could not create highlights';
+    try { msg = (await (error as any).context.json()).error || msg; } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+export async function listNotifications() {
+  const me = await uid();
+  const { data } = await db.from('drop_notifications').select('*').eq('recipient_id', me).order('created_at', { ascending: false }).limit(50);
+  return data || [];
+}
+export async function markNotificationsRead() {
+  const me = await uid();
+  await db.from('drop_notifications').update({ is_read: true }).eq('recipient_id', me).eq('is_read', false);
+}
+export async function listJoinedExpiringSoon() {
+  const me = await uid();
+  const { data } = await db.from('drop_members').select('drop_id').eq('profile_id', me);
+  const ids = (data || []).map((d: any) => d.drop_id);
+  if (!ids.length) return [] as Drop[];
+  const soon = new Date(Date.now() + 2 * 3.6e6).toISOString();
+  const { data: drops } = await db.from('drops').select('*').in('id', ids).gt('expires_at', new Date().toISOString()).lt('expires_at', soon);
+  return (drops || []) as Drop[];
 }
