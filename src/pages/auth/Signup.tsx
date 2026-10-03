@@ -124,7 +124,7 @@ const Signup = () => {
       if (result.redirected) return;
 
       toast.success('Welcome!');
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (error) {
       console.error('Google sign-in failed', error);
       toast.error('Google login failed. Try again later.');

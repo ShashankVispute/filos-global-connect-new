@@ -47,9 +47,11 @@ export function useAuth() {
         const user = session?.user ?? null;
 
         if (user) {
+          // Set the session immediately so protected routes don't bounce back to login
+          setState((prev) => ({ user, session, profile: prev.user?.id === user.id ? prev.profile : null, loading: false }));
           setTimeout(async () => {
             const profile = await fetchProfile(user.id);
-            setState({ user, session, profile, loading: false });
+            setState((prev) => (prev.user?.id === user.id ? { ...prev, profile } : prev));
           }, 0);
         } else {
           setState({ user: null, session: null, profile: null, loading: false });
@@ -59,8 +61,11 @@ export function useAuth() {
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       const user = session?.user ?? null;
-      const profile = user ? await fetchProfile(user.id) : null;
-      setState({ user, session, profile, loading: false });
+      setState((prev) => (prev.session ? prev : { user, session, profile: null, loading: false }));
+      if (user) {
+        const profile = await fetchProfile(user.id);
+        setState((prev) => (prev.user?.id === user.id ? { ...prev, profile } : prev));
+      }
     });
 
     return () => subscription.unsubscribe();
