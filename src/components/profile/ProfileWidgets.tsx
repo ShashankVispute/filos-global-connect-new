@@ -70,7 +70,7 @@ const ProfileWidgets = ({
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Now Playing</span>
               </div>
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${themeGradient} flex items-center justify-center animate-float`}>
+                <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${themeGradient} flex items-center justify-center`}>
                   <span className="text-lg">🎵</span>
                 </div>
                 <div className="flex-1 min-w-0">
@@ -81,7 +81,7 @@ const ProfileWidgets = ({
                   {[...Array(4)].map((_, i) => (
                     <div
                       key={i}
-                      className={`w-0.5 bg-primary rounded-full animate-pulse`}
+                      className={`w-0.5 bg-primary rounded-full`}
                       style={{ height: `${8 + Math.random() * 12}px`, animationDelay: `${i * 150}ms` }}
                     />
                   ))}

@@ -66,7 +66,7 @@ const Header = ({
               className="p-2.5 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group relative"
             >
               <MessageCircle size={18} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full animate-pulse-glow"></span>
+              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full"></span>
             </button>
           )}
           {showNotifications && (
@@ -75,7 +75,7 @@ const Header = ({
               className="p-2.5 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group relative"
             >
               <Bell size={18} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-destructive rounded-full animate-pulse-glow"></span>
+              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-destructive rounded-full"></span>
             </button>
           )}
         </div>
