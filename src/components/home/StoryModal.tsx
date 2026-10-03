@@ -15,21 +15,12 @@ const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
   const { addStory } = useStories();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   const handleAddStory = (type: 'camera' | 'gallery') => {
-    if (type === 'gallery') {
-      fileInputRef.current?.click();
-    } else {
-      // Simulate camera capture with a sample image
-      const sampleImages = [
-        "https://images.unsplash.com/photo-1682687220742-aba13b6e50ba?w=400&h=700&fit=crop",
-        "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=700&fit=crop",
-        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=400&h=700&fit=crop"
-      ];
-      const randomImage = sampleImages[Math.floor(Math.random() * sampleImages.length)];
-      setPreviewImage(randomImage);
-    }
+    (type === 'gallery' ? fileInputRef : cameraInputRef).current?.click();
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,8 +28,8 @@ const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
     if (file) {
       if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
         // Create a preview URL
-        const url = URL.createObjectURL(file);
-        setPreviewImage(url);
+        setFile(file);
+        setPreviewImage(URL.createObjectURL(file));
       } else {
         toast({
           title: "Invalid File",
@@ -49,26 +40,22 @@ const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
     }
   };
 
-  const handleUploadStory = () => {
-    if (!previewImage) return;
-    
+  const handleUploadStory = async () => {
+    if (!file) return;
     setIsUploading(true);
-    
-    // Simulate upload delay
-    setTimeout(() => {
-      addStory(previewImage);
-      toast({
-        title: "Story Uploaded! 🎉",
-        description: "Your story is now visible to your friends",
-      });
-      setIsUploading(false);
-      setPreviewImage(null);
+    try {
+      await addStory(file);
+      toast({ title: "Story shared", description: "Your story is live for 24 hours" });
+      setPreviewImage(null); setFile(null);
       onOpenChange(false);
-    }, 1000);
+    } catch (e: any) {
+      toast({ title: "Upload failed", description: e.message || "Try again", variant: "destructive" });
+    } finally { setIsUploading(false); }
   };
 
   const handleCancel = () => {
     setPreviewImage(null);
+    setFile(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -99,15 +86,12 @@ const StoryModal = ({ open, onOpenChange }: StoryModalProps) => {
           onChange={handleFileSelect}
           className="hidden"
         />
+        <input ref={cameraInputRef} type="file" accept="image/*,video/*" capture="environment" onChange={handleFileSelect} className="hidden" />
         
         {previewImage ? (
           <div className="space-y-4">
             <div className="relative aspect-[9/16] max-h-[400px] bg-black rounded-lg overflow-hidden">
-              <img 
-                src={previewImage} 
-                alt="Story preview" 
-                className="w-full h-full object-cover"
-              />
+              {file?.type.startsWith('video') ? <video src={previewImage} className="w-full h-full object-cover" controls playsInline /> : <img src={previewImage} alt="Story preview" className="w-full h-full object-cover" />}
               <Button
                 variant="ghost"
                 size="icon"

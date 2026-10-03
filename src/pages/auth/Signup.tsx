@@ -11,7 +11,8 @@ import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
 
 const Signup = () => {
   const navigate = useNavigate();
-  const { signUp, checkUsername } = useAuthContext();
+  const { signUp, checkUsername , isAuthenticated } = useAuthContext();
+  useEffect(() => { if (isAuthenticated) navigate('/', { replace: true }); }, [isAuthenticated, navigate]);
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -124,7 +125,7 @@ const Signup = () => {
       if (result.redirected) return;
 
       toast.success('Welcome!');
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (error) {
       console.error('Google sign-in failed', error);
       toast.error('Google login failed. Try again later.');

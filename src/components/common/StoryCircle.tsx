@@ -46,7 +46,7 @@ const StoryCircle = ({ userId, isAddStory = false, className }: StoryCircleProps
               {hasMyStories ? (
                 <div className="w-full h-full rounded-full bg-muted flex items-center justify-center">
                   <img 
-                    src={myStories[myStories.length - 1].image} 
+                    src={myStories[myStories.length - 1].mediaType === "video" ? "/placeholder.svg" : myStories[myStories.length - 1].image} 
                     alt="Your story"
                     className="w-full h-full rounded-full object-cover"
                   />
@@ -95,7 +95,7 @@ const StoryCircle = ({ userId, isAddStory = false, className }: StoryCircleProps
         <div className="relative">
           <div className={cn(
             "w-16 h-16 rounded-full p-[2px] transition-all duration-300 hover-lift",
-            !userStory.hasViewed ? "bg-gradient-primary shadow-glow animate-pulse-glow" : "bg-gradient-subtle hover:bg-gradient-primary"
+            !userStory.hasViewed ? "bg-gradient-primary" : "bg-muted"
           )}>
             <img
               src={userStory.user.avatar}
@@ -107,7 +107,7 @@ const StoryCircle = ({ userId, isAddStory = false, className }: StoryCircleProps
             />
           </div>
           {!userStory.hasViewed && (
-            <div className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full border-2 border-background animate-pulse-glow shadow-glow"></div>
+            <div className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full border-2 border-background"></div>
           )}
           {userStory.stories.length > 1 && (
             <div className="absolute -bottom-1 right-0 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded-full font-bold">

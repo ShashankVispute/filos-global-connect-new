@@ -22,7 +22,7 @@ const TopFriendsDisplay = ({ friends, themeGradient }: TopFriendsDisplayProps) =
             className="flex flex-col items-center gap-1 group"
             style={{ animationDelay: `${i * 100}ms` }}
           >
-            <div className={`relative p-0.5 rounded-full bg-gradient-to-br ${themeGradient} animate-pulse-glow`}>
+            <div className={`relative p-0.5 rounded-full bg-gradient-to-br ${themeGradient}`}>
               <img
                 src={f.profile?.avatar_url || '/placeholder.svg'}
                 alt={f.profile?.display_name || 'Friend'}

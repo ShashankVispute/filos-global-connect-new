@@ -116,7 +116,7 @@ const PostCard = ({ post }: PostCardProps) => {
                 {post.author.username}
               </h3>
               {post.author.verified && (
-                <div className="w-4 h-4 bg-gradient-primary rounded-full flex items-center justify-center shadow-glow animate-pulse-glow">
+                <div className="w-4 h-4 bg-gradient-primary rounded-full flex items-center justify-center shadow-glow">
                   <span className="text-xs text-primary-foreground font-bold">✓</span>
                 </div>
               )}
@@ -186,7 +186,7 @@ const PostCard = ({ post }: PostCardProps) => {
               onClick={handleLike}
               className={cn(
                 "p-1 rounded-lg transition-all duration-300 hover:scale-125 hover:bg-red-50",
-                post.engagement.isLiked && "text-red-500 animate-pulse-glow"
+                post.engagement.isLiked && "text-red-500"
               )}
             >
               <Heart 

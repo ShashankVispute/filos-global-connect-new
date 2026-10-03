@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { lovable } from '@/integrations/lovable/index';
@@ -11,7 +11,8 @@ import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { signIn } = useAuthContext();
+  const { signIn , isAuthenticated } = useAuthContext();
+  useEffect(() => { if (isAuthenticated) navigate('/', { replace: true }); }, [isAuthenticated, navigate]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -56,7 +57,7 @@ const Login = () => {
       if (result.redirected) return;
 
       toast.success('Welcome!');
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (error) {
       console.error('Google sign-in failed', error);
       toast.error('Google login failed. Try again later.');
