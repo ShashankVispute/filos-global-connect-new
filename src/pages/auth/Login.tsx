@@ -11,7 +11,8 @@ import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { signIn } = useAuthContext();
+  const { signIn , isAuthenticated } = useAuthContext();
+  useEffect(() => { if (isAuthenticated) navigate('/', { replace: true }); }, [isAuthenticated, navigate]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
