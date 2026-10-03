@@ -47,11 +47,13 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
   const currentStory = currentUser?.stories[currentStoryIndex];
 
   // Mark as viewed when opening
+  const currentStoryId = currentStory?.id;
+  const currentUserId = currentUser?.id;
   useEffect(() => {
-    if (open && currentUser && !viewOwnStories) {
-      markAsViewed(currentUser.id);
+    if (open && currentUserId && currentStoryId && !viewOwnStories) {
+      markAsViewed(currentUserId, currentStoryId);
     }
-  }, [open, currentUser, markAsViewed, viewOwnStories]);
+  }, [open, currentUserId, currentStoryId, markAsViewed, viewOwnStories]);
 
   // Auto-progress timer
   useEffect(() => {
@@ -109,7 +111,7 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
 
   const handleDelete = () => {
     if (currentStory && viewOwnStories) {
-      deleteMyStory(currentStory.id);
+      deleteMyStory(currentStory.id).catch(() => toast({ title: 'Could not delete story', variant: 'destructive' }));
       toast({
         title: "Story Deleted",
         description: "Your story has been removed",
@@ -199,7 +201,9 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
           </div>
 
           {/* Story Image */}
-          <img
+          {currentStory.mediaType === 'video' ? (
+            <video key={currentStory.id} src={currentStory.image} className="w-full h-full object-cover" autoPlay playsInline muted={false} />
+          ) : <img
             src={currentStory.image}
             alt="Story"
             className="w-full h-full object-cover"
@@ -210,7 +214,7 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
             onError={(e) => {
               (e.target as HTMLImageElement).src = '/placeholder.svg';
             }}
-          />
+          />}
 
           {/* Touch navigation areas */}
           <div className="absolute inset-0 flex z-10">

@@ -1,155 +1,111 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 
-interface StoryItem {
-  id: string;
-  image: string;
-  timestamp: Date;
-}
-
-interface UserStory {
-  id: string;
-  user: {
-    username: string;
-    avatar: string;
-  };
-  stories: StoryItem[];
-  hasViewed: boolean;
-}
+interface StoryItem { id: string; image: string; mediaType: string; timestamp: Date; viewed: boolean }
+interface UserStory { id: string; user: { username: string; avatar: string }; stories: StoryItem[]; hasViewed: boolean }
 
 interface StoriesContextType {
   userStories: UserStory[];
   myStories: StoryItem[];
-  addStory: (image: string) => void;
-  markAsViewed: (userId: string) => void;
-  deleteMyStory: (storyId: string) => void;
+  loading: boolean;
+  addStory: (file: File) => Promise<void>;
+  markAsViewed: (userId: string, storyId?: string) => void;
+  deleteMyStory: (storyId: string) => Promise<void>;
 }
 
 const StoriesContext = createContext<StoriesContextType | null>(null);
-
 export const useStories = () => {
-  const context = useContext(StoriesContext);
-  if (!context) {
-    throw new Error('useStories must be used within StoriesProvider');
-  }
-  return context;
+  const ctx = useContext(StoriesContext);
+  if (!ctx) throw new Error('useStories must be used within StoriesProvider');
+  return ctx;
 };
 
-interface StoriesProviderProps {
-  children: ReactNode;
-}
+const db = supabase as any;
 
-export const StoriesProvider: React.FC<StoriesProviderProps> = ({ children }) => {
-  const [myStories, setMyStories] = useState<StoryItem[]>([]);
-  
-  const [userStories, setUserStories] = useState<UserStory[]>([
-    {
-      id: "user_1",
-      user: {
-        username: "arjun_mumbai",
-        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face"
-      },
-      stories: [
-        {
-          id: "s1_1",
-          image: "https://images.unsplash.com/photo-1682687220742-aba13b6e50ba?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 3600000)
-        },
-        {
-          id: "s1_2",
-          image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 1800000)
-        }
-      ],
-      hasViewed: false
-    },
-    {
-      id: "user_2",
-      user: {
-        username: "diya_bangalore",
-        avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face"
-      },
-      stories: [
-        {
-          id: "s2_1",
-          image: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 7200000)
-        }
-      ],
-      hasViewed: false
-    },
-    {
-      id: "user_3",
-      user: {
-        username: "raj_kolkata",
-        avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face"
-      },
-      stories: [
-        {
-          id: "s3_1",
-          image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 14400000)
-        },
-        {
-          id: "s3_2",
-          image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 10800000)
-        },
-        {
-          id: "s3_3",
-          image: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 7200000)
-        }
-      ],
-      hasViewed: true
-    },
-    {
-      id: "user_4",
-      user: {
-        username: "maya_chennai",
-        avatar: "https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=150&h=150&fit=crop&crop=face"
-      },
-      stories: [
-        {
-          id: "s4_1",
-          image: "https://images.unsplash.com/photo-1578321272176-b7bbc0679853?w=400&h=700&fit=crop",
-          timestamp: new Date(Date.now() - 5400000)
-        }
-      ],
-      hasViewed: false
-    }
-  ]);
+export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [me, setMe] = useState<string | null>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, any>>({});
+  const [viewed, setViewed] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const pending = useRef<Set<string>>(new Set());
 
-  const addStory = (image: string) => {
-    const newStory: StoryItem = {
-      id: `my_${Date.now()}`,
-      image,
-      timestamp: new Date()
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setMe(data.session?.user.id ?? null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setMe(s?.user.id ?? null));
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!me) { setRows([]); setViewed(new Set()); setLoading(false); return; }
+    const { data } = await db.from('stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at');
+    const list = data || [];
+    const ids = [...new Set(list.map((s: any) => s.profile_id))] as string[];
+    const [{ data: profs }, { data: views }] = await Promise.all([
+      ids.length ? supabase.from('profiles').select('id, username, avatar_url').in('id', ids) : Promise.resolve({ data: [] as any[] }),
+      list.length ? db.from('story_views').select('story_id').eq('viewer_id', me).in('story_id', list.map((s: any) => s.id)) : Promise.resolve({ data: [] }),
+    ]);
+    setProfiles(Object.fromEntries((profs || []).map((p: any) => [p.id, p])));
+    setViewed(new Set((views || []).map((v: any) => v.story_id)));
+    setRows(list);
+    setLoading(false);
+  }, [me]);
+
+  useEffect(() => {
+    load();
+    if (!me) return;
+    const ch = supabase.channel('stories-feed')
+      .on('postgres_changes' as any, { event: '*', schema: 'public', table: 'stories' }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [me, load]);
+
+  const toItem = (s: any): StoryItem => ({ id: s.id, image: s.media_url, mediaType: s.media_type, timestamp: new Date(s.created_at), viewed: viewed.has(s.id) });
+
+  const myStories = rows.filter((s) => s.profile_id === me).map(toItem);
+  const grouped: Record<string, any[]> = {};
+  rows.filter((s) => s.profile_id !== me).forEach((s) => { (grouped[s.profile_id] ||= []).push(s); });
+  const userStories: UserStory[] = Object.entries(grouped).map(([pid, list]) => {
+    const items = list.map(toItem);
+    return {
+      id: pid,
+      user: { username: profiles[pid]?.username || 'user', avatar: profiles[pid]?.avatar_url || '/placeholder.svg' },
+      stories: items,
+      hasViewed: items.every((i) => i.viewed),
     };
-    setMyStories(prev => [...prev, newStory]);
+  }).sort((a, b) => Number(a.hasViewed) - Number(b.hasViewed));
+
+  const markAsViewed = useCallback((userId: string, storyId?: string) => {
+    if (!me) return;
+    const targets = rows.filter((s) => s.profile_id === userId && (!storyId || s.id === storyId) && !viewed.has(s.id) && !pending.current.has(s.id));
+    if (!targets.length) return;
+    targets.forEach((t) => pending.current.add(t.id));
+    setViewed((prev) => { const n = new Set(prev); targets.forEach((t) => n.add(t.id)); return n; });
+    db.from('story_views').upsert(targets.map((t) => ({ story_id: t.id, viewer_id: me })), { onConflict: 'story_id,viewer_id', ignoreDuplicates: true })
+      .then(({ error }: any) => { targets.forEach((t) => pending.current.delete(t.id)); if (error) console.error('story view', error); });
+  }, [me, rows, viewed]);
+
+  const addStory = async (file: File) => {
+    if (!me) throw new Error('Please sign in');
+    if (file.size > 50 * 1024 * 1024) throw new Error('File must be under 50MB');
+    const ext = file.name.split('.').pop() || 'jpg';
+    const path = `stories/${me}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('media').upload(path, file, { contentType: file.type });
+    if (error) throw error;
+    const url = supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+    const { error: e2 } = await db.from('stories').insert({ profile_id: me, media_url: url, media_type: file.type.startsWith('video') ? 'video' : 'image' });
+    if (e2) throw e2;
+    await load();
   };
 
-  const markAsViewed = (userId: string) => {
-    setUserStories(prev => 
-      prev.map(user => 
-        user.id === userId ? { ...user, hasViewed: true } : user
-      )
-    );
-  };
-
-  const deleteMyStory = (storyId: string) => {
-    setMyStories(prev => prev.filter(s => s.id !== storyId));
-  };
-
-  const value: StoriesContextType = {
-    userStories,
-    myStories,
-    addStory,
-    markAsViewed,
-    deleteMyStory
+  const deleteMyStory = async (storyId: string) => {
+    setRows((r) => r.filter((s) => s.id !== storyId));
+    const { error } = await db.from('stories').delete().eq('id', storyId);
+    if (error) { await load(); throw error; }
   };
 
   return (
-    <StoriesContext.Provider value={value}>
+    <StoriesContext.Provider value={{ userStories, myStories, loading, addStory, markAsViewed, deleteMyStory }}>
       {children}
     </StoriesContext.Provider>
   );
