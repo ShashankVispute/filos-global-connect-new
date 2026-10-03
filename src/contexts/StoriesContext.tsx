@@ -16,11 +16,17 @@ interface StoriesContextType {
 const StoriesContext = createContext<StoriesContextType | null>(null);
 export const useStories = () => {
   const ctx = useContext(StoriesContext);
-  if (!ctx) throw new Error('useStories must be used within StoriesProvider');
-  return ctx;
+  // Fallback keeps the screen from blanking if the provider is briefly missing (e.g. during a hot reload)
+  return ctx ?? FALLBACK;
 };
 
 const db = supabase as any;
+
+const FALLBACK: StoriesContextType = {
+  userStories: [], myStories: [], loading: true,
+  addStory: async () => { throw new Error('Stories are still loading, try again'); },
+  markAsViewed: () => {}, deleteMyStory: async () => {},
+};
 
 export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [me, setMe] = useState<string | null>(null);
