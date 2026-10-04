@@ -22,6 +22,13 @@
       "when": 1791048314147,
       "tag": "0002_stories_and_live",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791129952086,
+      "tag": "0003_fix_drop_insert_returning",
+      "breakpoints": true
     }
   ]
 }
