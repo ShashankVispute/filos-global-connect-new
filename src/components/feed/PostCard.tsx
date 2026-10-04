@@ -12,6 +12,7 @@ import PostAnalyticsModal from "@/components/post/PostAnalyticsModal";
 import BoostPostModal from "@/components/post/BoostPostModal";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfileId } from "@/hooks/useCurrentProfileId";
+import { postsApi } from "@/services/postsApi";
 
 // Helper functions to extract tags and mentions from caption
 const extractTags = (caption: string): string[] => {
@@ -45,6 +46,8 @@ interface PostCardProps {
       isLiked: boolean;
     };
     timestamp: string;
+    isSaved?: boolean;
+    isOwn?: boolean;
   };
 }
 
@@ -67,11 +70,19 @@ const PostCard = ({ post }: PostCardProps) => {
     })().catch(() => {});
   }, [post.id]);
 
-  const isPostSaved = savedPosts.some(p => p.id === post.id);
-  const isOwner = !!profileId && isUuid; // owner UI gated on real DB post
+  const [liked, setLiked] = useState(post.engagement.isLiked);
+  const [likes, setLikes] = useState(post.engagement.likes);
+  const [saved, setSaved] = useState(!!post.isSaved || savedPosts.some(p => p.id === post.id));
+  const isPostSaved = saved;
+  const isOwner = !!profileId && isUuid && !!post.isOwn;
 
-  const handleLike = () => {
-    updatePostLike(post.id);
+  const handleLike = async () => {
+    if (!isUuid) { updatePostLike(post.id); setLiked(!liked); setLikes(likes + (liked ? -1 : 1)); return; }
+    if (!profileId) return;
+    const was = liked;
+    setLiked(!was); setLikes((n) => n + (was ? -1 : 1));
+    try { await postsApi.toggleLike(post.id, profileId, was); }
+    catch { setLiked(was); setLikes((n) => n + (was ? 1 : -1)); toast.error("Couldn't update like"); }
   };
 
   const handleShare = async () => {
@@ -89,9 +100,13 @@ const PostCard = ({ post }: PostCardProps) => {
     }
   };
 
-  const handleSave = () => {
-    toggleSavePost(post.id);
-    toast(isPostSaved ? "Removed from saved" : "Saved to your collection");
+  const handleSave = async () => {
+    const was = saved;
+    setSaved(!was);
+    if (!isUuid) { toggleSavePost(post.id); return; }
+    if (!profileId) return;
+    try { await postsApi.toggleSave(post.id, profileId, was); toast(was ? "Removed from saved" : "Saved to your collection"); }
+    catch { setSaved(was); toast.error("Couldn't update save"); }
   };
 
   return (
@@ -186,14 +201,14 @@ const PostCard = ({ post }: PostCardProps) => {
               onClick={handleLike}
               className={cn(
                 "p-1 rounded-lg transition-all duration-300 hover:scale-125 hover:bg-red-50",
-                post.engagement.isLiked && "text-red-500"
+                liked && "text-red-500"
               )}
             >
               <Heart 
                 size={22} 
                 className={cn(
                   "transition-all duration-300",
-                  post.engagement.isLiked && "fill-current scale-110"
+                  liked && "fill-current scale-110"
                 )}
               />
             </button>
@@ -232,7 +247,7 @@ const PostCard = ({ post }: PostCardProps) => {
 
         {/* Engagement Stats */}
         <div className="text-sm font-semibold text-foreground mb-2">
-          {post.engagement.likes.toLocaleString()} likes
+          {likes.toLocaleString()} likes
         </div>
 
         {/* Caption */}
