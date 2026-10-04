@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { X, Music, Type, Smile, BarChart3, MapPin, Mic, Square, CalendarDays, ImagePlus, Loader2, Users, CircleDot, Globe, Lock, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
-import { createDrop, uploadDropMedia, kindFromFile, getPosition, DROP_CATEGORIES, Sticker, Visibility, Contribute } from '@/services/dropsApi';
+import { createDrop, uploadDropMedia, kindFromFile, getPosition, DROP_CATEGORIES, CHALLENGES, Sticker, Visibility, Contribute } from '@/services/dropsApi';
 
 const STICKERS = ['🔥', '🎉', '💛', '😍', '🎶', '✨', '📍', 'LIVE!', 'VIBES', '🏆'];
 type Panel = null | 'music' | 'text' | 'stickers' | 'poll' | 'event' | 'location';
@@ -41,6 +41,8 @@ const CreateDrop = () => {
   const [visibility, setVisibility] = useState<Visibility>('public');
   const [contribute, setContribute] = useState<Contribute>('anyone');
   const [busy, setBusy] = useState(false);
+  const [params] = useSearchParams();
+  const [challenge, setChallenge] = useState<string>(CHALLENGES.some((c) => c.tag === params.get('challenge')) ? params.get('challenge')! : '');
 
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -79,7 +81,7 @@ const CreateDrop = () => {
         cover_url: kind === 'photo' ? mediaUrl ?? null : null,
         location_name: loc.name || null, lat: loc.lat ?? null, lng: loc.lng ?? null,
         music_title: music.title || null, music_artist: music.artist || null,
-        stickers, poll: cleanPoll, event_info: event.name || event.date || event.venue ? event : null,
+        stickers, poll: cleanPoll, challenge: challenge || null, event_info: event.name || event.date || event.venue ? event : null,
       }, mediaUrl || caption.trim() ? { kind, media_url: mediaUrl, text_content: caption.trim() || undefined } : undefined);
       if (voice) {
         const url = await uploadDropMedia(voice, 'webm');
@@ -103,6 +105,12 @@ const CreateDrop = () => {
             <div className="flex-1"><p className="text-sm font-semibold">{v.label}</p><p className="text-xs text-muted-foreground">{v.sub}</p></div>
             {visibility === v.key && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
           </button>
+        ))}
+      </div>
+      <h2 className="font-bold mb-2">Join a challenge (optional)</h2>
+      <div className="flex flex-wrap gap-2 mb-6">
+        {CHALLENGES.map((c) => (
+          <button key={c.tag} onClick={() => setChallenge(challenge === c.tag ? '' : c.tag)} className={`px-3 py-1.5 rounded-full text-sm border ${challenge === c.tag ? 'bg-primary text-primary-foreground border-primary' : 'border-border'}`}>{c.emoji} {c.title}</button>
         ))}
       </div>
       <h2 className="font-bold mb-2">Who can contribute?</h2>

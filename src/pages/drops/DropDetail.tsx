@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, MapPin, Music, Plus, Heart, MessageCircle, Share2, Bookmark, X, Loader2, Clock, CalendarDays } from 'lucide-react';
+import { Sparkles, ArrowLeft, MapPin, Music, Plus, Heart, MessageCircle, Share2, Bookmark, X, Loader2, Clock, CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -85,6 +85,7 @@ const DropDetail = () => {
           </div>
           <div className="mt-auto">
             <h1 className="text-2xl font-black">{drop.title}</h1>
+            {drop.challenge && <span className="inline-block text-[11px] font-bold bg-primary text-primary-foreground rounded-full px-2 py-0.5">#{drop.challenge}</span>}
             <p className="text-xs opacity-90 flex items-center gap-2 flex-wrap">
               {drop.location_name && <span className="flex items-center gap-1"><MapPin size={12} />{drop.location_name}</span>}
               <span>· {b.members.length} people here</span>
@@ -101,6 +102,7 @@ const DropDetail = () => {
           {b.members.length > 5 && <span className="text-xs text-muted-foreground">and {b.members.length - 5} others are here</span>}
           <div className="ml-auto flex gap-2">
             <button onClick={() => run(() => saveMemory(id), 'Saved to Memories')} className="p-2 rounded-full bg-muted" aria-label="Save to Memories"><Bookmark size={16} /></button>
+            <button onClick={() => nav(`/drops/${id}/highlights`)} className="p-2 rounded-full bg-primary/20" aria-label="AI Highlights"><Sparkles size={16} /></button>
             <button onClick={share} className="p-2 rounded-full bg-muted" aria-label="Share"><Share2 size={16} /></button>
             {drop.profile_id !== me && !expired && (isMember
               ? <button onClick={() => run(() => leaveDrop(id))} className="px-4 py-1.5 rounded-full bg-muted text-sm font-semibold">Joined</button>
