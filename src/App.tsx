@@ -15,6 +15,9 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import CreateDrop from "./pages/drops/CreateDrop";
 import DropDetail from "./pages/drops/DropDetail";
 import DropsDiscover from "./pages/drops/DropsDiscover";
+import DropHighlights from "./pages/drops/DropHighlights";
+import LiveList from "./pages/live/LiveList";
+import LiveRoom from "./pages/live/LiveRoom";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +43,10 @@ const App = () => (
             <Route path="/drops/nearby" element={<ProtectedRoute><DropsDiscover /></ProtectedRoute>} />
             <Route path="/drops/new" element={<ProtectedRoute><CreateDrop /></ProtectedRoute>} />
             <Route path="/drops/:id" element={<ProtectedRoute><DropDetail /></ProtectedRoute>} />
+            <Route path="/drops/:id/highlights" element={<ProtectedRoute><DropHighlights /></ProtectedRoute>} />
+            <Route path="/live" element={<ProtectedRoute><LiveList /></ProtectedRoute>} />
+            <Route path="/live/new" element={<ProtectedRoute><LiveRoom /></ProtectedRoute>} />
+            <Route path="/live/:id" element={<ProtectedRoute><LiveRoom /></ProtectedRoute>} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
