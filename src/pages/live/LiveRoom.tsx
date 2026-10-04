@@ -30,6 +30,7 @@ const LiveRoom = () => {
   const [cam, setCam] = useState(true);
   const [hasVideo, setHasVideo] = useState(false);
   const isHost = !!session && session.host_id === me;
+  useEffect(() => { if (!hearts.length) return; const t = setTimeout(() => setHearts((h) => h.slice(1)), 1500); return () => clearTimeout(t); }, [hearts]);
 
   useEffect(() => { uid().then(setMe).catch(() => nav('/auth/login')); }, [nav]);
 
@@ -189,7 +190,7 @@ const LiveRoom = () => {
           <button onClick={isHost && phase === 'live' ? endLive : leave} aria-label={isHost ? 'End live' : 'Leave live'}><X size={22} /></button>
         </div>
 
-        {hearts.map((h) => <span key={h} className="absolute bottom-24 right-6 text-2xl pointer-events-none animate-fade-out" style={{ transform: `translateY(-${(h % 1) * 120}px)` }}>❤️</span>)}
+        {hearts.map((h) => <span key={h} className="absolute bottom-24 right-6 text-2xl pointer-events-none animate-fade-in" style={{ transform: `translateY(-${(h % 1) * 120}px)` }}>❤️</span>)}
 
         {phase === 'setup' || phase === 'starting' ? (
           <div className="absolute bottom-0 inset-x-0 p-4 space-y-3 bg-gradient-to-t from-foreground/90 to-transparent">
