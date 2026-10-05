@@ -4,6 +4,7 @@ import filosLogo from "@/assets/filos-logo.png";
 import NotificationsModal from "@/components/home/NotificationsModal";
 import ChatModal from "@/components/home/ChatModal";
 import GlobalModal from "@/components/home/GlobalModal";
+import { useUnreadCounts } from "@/hooks/useUnreadCounts";
 
 interface HeaderProps {
   title?: string;
@@ -21,6 +22,7 @@ const Header = ({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [globalOpen, setGlobalOpen] = useState(false);
+  const unread = useUnreadCounts();
 
   const handleNotifications = () => {
     setNotificationsOpen(true);
@@ -66,7 +68,7 @@ const Header = ({
               className="p-2.5 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group relative"
             >
               <MessageCircle size={18} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full"></span>
+              {unread.messages > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 text-[10px] leading-4 font-bold text-center bg-primary text-primary-foreground rounded-full">{unread.messages > 9 ? '9+' : unread.messages}</span>}
             </button>
           )}
           {showNotifications && (
@@ -75,7 +77,7 @@ const Header = ({
               className="p-2.5 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group relative"
             >
               <Bell size={18} className="text-muted-foreground group-hover:text-primary transition-colors" />
-              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-destructive rounded-full"></span>
+              {unread.notifications > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 text-[10px] leading-4 font-bold text-center bg-destructive text-destructive-foreground rounded-full">{unread.notifications > 9 ? '9+' : unread.notifications}</span>}
             </button>
           )}
         </div>
