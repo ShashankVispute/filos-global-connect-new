@@ -214,6 +214,7 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
       .eq('conversation_id', conversationId)
       .eq('profile_id', currentUserId);
     refetchConversations();
+    window.dispatchEvent(new Event('filos:read'));
   }, [refetchConversations, currentUserId]);
 
   const toggleVirtualFriend = useCallback((_id: string) => {}, []);
