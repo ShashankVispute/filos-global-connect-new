@@ -1,14 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-interface StoryItem { id: string; image: string; mediaType: string; timestamp: Date; viewed: boolean }
+interface StoryItem { id: string; image: string; mediaType: string; timestamp: Date; viewed: boolean; verification: string; reasons: string[]; eventDropId: string | null; visibility: string }
+export interface StoryOptions { capturedInApp?: boolean; eventDropId?: string | null; visibility?: 'everyone' | 'public' | 'private'; position?: { lat: number; lng: number } | null; hash?: string | null; audience?: string[] }
 interface UserStory { id: string; user: { username: string; avatar: string }; stories: StoryItem[]; hasViewed: boolean }
 
 interface StoriesContextType {
   userStories: UserStory[];
   myStories: StoryItem[];
   loading: boolean;
-  addStory: (file: File) => Promise<void>;
+  addStory: (file: File, opts?: StoryOptions) => Promise<void>;
   markAsViewed: (userId: string, storyId?: string) => void;
   deleteMyStory: (storyId: string) => Promise<void>;
 }
@@ -66,7 +67,7 @@ export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children })
     return () => { supabase.removeChannel(ch); };
   }, [me, load]);
 
-  const toItem = (s: any): StoryItem => ({ id: s.id, image: s.media_url, mediaType: s.media_type, timestamp: new Date(s.created_at), viewed: viewed.has(s.id) });
+  const toItem = (s: any): StoryItem => ({ id: s.id, image: s.media_url, mediaType: s.media_type, timestamp: new Date(s.created_at), viewed: viewed.has(s.id), verification: s.verification_status, reasons: s.verification_reasons || [], eventDropId: s.event_drop_id, visibility: s.visibility });
 
   const myStories = rows.filter((s) => s.profile_id === me).map(toItem);
   const grouped: Record<string, any[]> = {};
@@ -91,7 +92,7 @@ export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children })
       .then(({ error }: any) => { targets.forEach((t) => pending.current.delete(t.id)); if (error) console.error('story view', error); });
   }, [me, rows, viewed]);
 
-  const addStory = async (file: File) => {
+  const addStory = async (file: File, opts: StoryOptions = {}) => {
     if (!me) throw new Error('Please sign in');
     if (file.size > 50 * 1024 * 1024) throw new Error('File must be under 50MB');
     const ext = file.name.split('.').pop() || 'jpg';
@@ -99,8 +100,17 @@ export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children })
     const { error } = await supabase.storage.from('media').upload(path, file, { contentType: file.type });
     if (error) throw error;
     const url = supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
-    const { error: e2 } = await db.from('stories').insert({ profile_id: me, media_url: url, media_type: file.type.startsWith('video') ? 'video' : 'image' });
+    const { data: row, error: e2 } = await db.from('stories').insert({
+      profile_id: me, media_url: url, media_type: file.type.startsWith('video') ? 'video' : 'image',
+      captured_in_app: !!opts.capturedInApp, event_drop_id: opts.eventDropId || null,
+      visibility: opts.visibility || 'everyone', lat: opts.position?.lat ?? null, lng: opts.position?.lng ?? null,
+      media_hash: opts.hash || null,
+    }).select('id').single();
     if (e2) throw e2;
+    if (opts.audience?.length) {
+      const { error: e3 } = await db.from('story_audience').insert(opts.audience.map((pid) => ({ story_id: row.id, profile_id: pid })));
+      if (e3) console.error('story audience', e3);
+    }
     await load();
   };
 
