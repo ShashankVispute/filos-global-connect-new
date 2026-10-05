@@ -877,6 +877,8 @@ export type Database = {
           profile_id: string
           stickers: Json
           title: string
+          verification_reasons: Json
+          verification_status: string
           visibility: string
         }
         Insert: {
@@ -899,6 +901,8 @@ export type Database = {
           profile_id: string
           stickers?: Json
           title: string
+          verification_reasons?: Json
+          verification_status?: string
           visibility?: string
         }
         Update: {
@@ -921,9 +925,52 @@ export type Database = {
           profile_id?: string
           stickers?: Json
           title?: string
+          verification_reasons?: Json
+          verification_status?: string
           visibility?: string
         }
         Relationships: []
+      }
+      event_checkins: {
+        Row: {
+          created_at: string
+          distance_m: number | null
+          drop_id: string
+          id: string
+          lat: number
+          lng: number
+          profile_id: string
+          verified: boolean
+        }
+        Insert: {
+          created_at?: string
+          distance_m?: number | null
+          drop_id: string
+          id?: string
+          lat: number
+          lng: number
+          profile_id: string
+          verified?: boolean
+        }
+        Update: {
+          created_at?: string
+          distance_m?: number | null
+          drop_id?: string
+          id?: string
+          lat?: number
+          lng?: number
+          profile_id?: string
+          verified?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_checkins_drop_id_fkey"
+            columns: ["drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_comments: {
         Row: {
@@ -963,32 +1010,55 @@ export type Database = {
       live_sessions: {
         Row: {
           ended_at: string | null
+          event_drop_id: string | null
           host_id: string
           id: string
+          lat: number | null
+          lng: number | null
           peak_viewers: number
           started_at: string
           status: string
           title: string
+          verification_reasons: Json
+          verification_status: string
         }
         Insert: {
           ended_at?: string | null
+          event_drop_id?: string | null
           host_id: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           peak_viewers?: number
           started_at?: string
           status?: string
           title: string
+          verification_reasons?: Json
+          verification_status?: string
         }
         Update: {
           ended_at?: string | null
+          event_drop_id?: string | null
           host_id?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           peak_viewers?: number
           started_at?: string
           status?: string
           title?: string
+          verification_reasons?: Json
+          verification_status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "live_sessions_event_drop_id_fkey"
+            columns: ["event_drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       messages: {
         Row: {
@@ -1524,30 +1594,91 @@ export type Database = {
       }
       stories: {
         Row: {
+          captured_in_app: boolean
           created_at: string
+          event_drop_id: string | null
           expires_at: string
           id: string
+          lat: number | null
+          lng: number | null
+          media_hash: string | null
           media_type: string
           media_url: string
           profile_id: string
+          verification_reasons: Json
+          verification_status: string
+          visibility: string
         }
         Insert: {
+          captured_in_app?: boolean
           created_at?: string
+          event_drop_id?: string | null
           expires_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
+          media_hash?: string | null
           media_type?: string
           media_url: string
           profile_id: string
+          verification_reasons?: Json
+          verification_status?: string
+          visibility?: string
         }
         Update: {
+          captured_in_app?: boolean
           created_at?: string
+          event_drop_id?: string | null
           expires_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
+          media_hash?: string | null
           media_type?: string
           media_url?: string
           profile_id?: string
+          verification_reasons?: Json
+          verification_status?: string
+          visibility?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "stories_event_drop_id_fkey"
+            columns: ["event_drop_id"]
+            isOneToOne: false
+            referencedRelation: "drops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_audience: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          story_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          story_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          story_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_audience_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       story_views: {
         Row: {
@@ -1651,6 +1782,14 @@ export type Database = {
         Args: { _drop_id: string; _uid: string }
         Returns: boolean
       }
+      can_view_story: {
+        Args: { _story_id: string; _uid: string }
+        Returns: boolean
+      }
+      distance_m: {
+        Args: { lat1: number; lat2: number; lng1: number; lng2: number }
+        Returns: number
+      }
       generate_unique_username: {
         Args: { base_value: string }
         Returns: string
@@ -1660,6 +1799,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_event_attendee: {
+        Args: { _drop_id: string; _uid: string }
         Returns: boolean
       }
     }

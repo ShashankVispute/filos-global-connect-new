@@ -29,6 +29,13 @@
       "when": 1791129952086,
       "tag": "0003_fix_drop_insert_returning",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791222515672,
+      "tag": "0004_event_stories_verification",
+      "breakpoints": true
     }
   ]
 }
