@@ -5,6 +5,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { getProfiles } from '@/services/dropsApi';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
 
 const LiveList = () => {
   const nav = useNavigate();
@@ -40,7 +41,7 @@ const LiveList = () => {
             <button key={l.id} onClick={() => nav(`/live/${l.id}`)} className="w-full flex items-center gap-3 p-3 rounded-2xl border border-border bg-card text-left">
               <div className="relative"><img src={p?.avatar_url || '/placeholder.svg'} className="w-14 h-14 rounded-full border-2 border-destructive" alt="" />
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 rounded bg-destructive text-destructive-foreground text-[9px] font-bold">LIVE</span></div>
-              <div className="flex-1 min-w-0"><p className="font-bold truncate">{l.title}</p><p className="text-xs text-muted-foreground">@{p?.username || 'user'} · started {formatDistanceToNow(new Date(l.started_at), { addSuffix: true })}</p></div>
+              <div className="flex-1 min-w-0"><p className="font-bold truncate flex items-center gap-1">{l.title} <VerifiedBadge status={l.verification_status} compact /></p><p className="text-xs text-muted-foreground">@{p?.username || 'user'} · started {formatDistanceToNow(new Date(l.started_at), { addSuffix: true })}</p></div>
             </button>); })}
       </div>
     </div>

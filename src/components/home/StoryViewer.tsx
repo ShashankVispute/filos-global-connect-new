@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useStories } from "@/contexts/StoriesContext";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import VerifiedBadge from "@/components/common/VerifiedBadge";
 
 interface StoryViewerProps {
   open: boolean;
@@ -173,7 +174,7 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
                 <span className="text-white font-semibold text-sm">
                   {viewOwnStories ? 'Your Story' : currentUser.user.username}
                 </span>
-                <p className="text-white/70 text-xs">{formatTime(currentStory.timestamp)}</p>
+                <p className="text-white/70 text-xs flex items-center gap-1">{formatTime(currentStory.timestamp)} <VerifiedBadge status={currentStory.verification} reasons={currentStory.reasons} /></p>
               </div>
             </div>
             <div className="flex items-center gap-2">
