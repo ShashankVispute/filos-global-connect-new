@@ -4,6 +4,8 @@ import { X, Users, Heart, Send, Loader2, Radio, Mic, MicOff, Video, VideoOff } f
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getProfiles, uid } from '@/services/dropsApi';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
+import { getPosition, distanceM } from '@/lib/geo';
 
 const db = supabase as any;
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
@@ -143,7 +145,15 @@ const LiveRoom = () => {
     if (!title.trim()) return toast.error('Give your live a title');
     if (!streamRef.current) return toast.error('Allow camera access first');
     setPhase('starting');
-    const { data, error } = await db.from('live_sessions').insert({ host_id: me, title: title.trim().slice(0, 80) }).select().single();
+    const pos = await getPosition();
+    if (!pos) toast('Location off — your live will show as unverified');
+    let eventId: string | null = null;
+    if (pos) {
+      const { data: ds } = await db.from('drops').select('id, lat, lng').gt('expires_at', new Date().toISOString()).not('lat', 'is', null).limit(200);
+      const near = (ds || []).map((d: any) => ({ id: d.id, dist: distanceM(pos, { lat: d.lat, lng: d.lng }) })).filter((d: any) => d.dist <= 1000).sort((a: any, b: any) => a.dist - b.dist)[0];
+      eventId = near?.id ?? null;
+    }
+    const { data, error } = await db.from('live_sessions').insert({ host_id: me, title: title.trim().slice(0, 80), lat: pos?.lat ?? null, lng: pos?.lng ?? null, event_drop_id: eventId }).select().single();
     if (error) { setPhase('setup'); return toast.error('Could not start live'); }
     setSession(data); setPhase('live'); toast.success("You're live!");
   };
@@ -182,7 +192,7 @@ const LiveRoom = () => {
         <div className="absolute top-0 inset-x-0 p-3 flex items-center gap-2 bg-gradient-to-b from-foreground/70 to-transparent">
           {host && <img src={host.avatar_url} className="w-8 h-8 rounded-full" alt="" />}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold truncate">{session?.title || 'New live'}</p>
+            <p className="text-sm font-bold truncate flex items-center gap-1">{session?.title || 'New live'} {session && <VerifiedBadge status={session.verification_status} reasons={session.verification_reasons} />}</p>
             {host && <p className="text-[11px] opacity-80">@{host.username}</p>}
           </div>
           {phase === 'live' && <span className="px-2 py-0.5 rounded bg-destructive text-destructive-foreground text-xs font-bold">LIVE</span>}

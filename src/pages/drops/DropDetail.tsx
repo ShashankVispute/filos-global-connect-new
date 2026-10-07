@@ -4,6 +4,8 @@ import { Sparkles, ArrowLeft, MapPin, Music, Plus, Heart, MessageCircle, Share2,
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
+import EventStories from '@/components/drops/EventStories';
 import {
   Drop, getDrop, getDropBundle, getProfiles, joinDrop, leaveDrop, react, comment, vote, saveMemory,
   addContribution, uploadDropMedia, kindFromFile, timeLeft, uid,
@@ -84,7 +86,7 @@ const DropDetail = () => {
             <span className="flex items-center gap-1 text-xs bg-foreground/50 rounded-full px-3 py-1"><Clock size={12} />{expired ? 'Expired' : left.label}</span>
           </div>
           <div className="mt-auto">
-            <h1 className="text-2xl font-black">{drop.title}</h1>
+            <h1 className="text-2xl font-black flex items-center gap-2">{drop.title} <VerifiedBadge status={(drop as any).verification_status} reasons={(drop as any).verification_reasons} /></h1>
             {drop.challenge && <span className="inline-block text-[11px] font-bold bg-primary text-primary-foreground rounded-full px-2 py-0.5">#{drop.challenge}</span>}
             <p className="text-xs opacity-90 flex items-center gap-2 flex-wrap">
               {drop.location_name && <span className="flex items-center gap-1"><MapPin size={12} />{drop.location_name}</span>}
@@ -109,6 +111,8 @@ const DropDetail = () => {
               : <button onClick={() => run(() => joinDrop(id), 'You joined the Drop!')} className="px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-bold">Join Drop</button>)}
           </div>
         </div>
+
+        <EventStories dropId={id} isOwner={drop.profile_id === me} expired={expired} />
 
         {drop.caption && <p className="text-sm">{drop.caption}</p>}
 
