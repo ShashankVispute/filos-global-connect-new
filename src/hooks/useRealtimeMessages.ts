@@ -2,22 +2,10 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useCurrentProfileId } from './useCurrentProfileId';
-import {
-  initializeE2EEForUser,
-  establishConversationKey,
-  encryptMessage,
-  decryptMessage,
-  importPublicKey,
-  loadPrivateKeyLocally,
-  getCachedKey,
-  setCachedKey,
-} from '@/lib/e2ee';
 
 export type DbMessage = Tables<'messages'> & {
-  encrypted_content?: string | null;
-  iv?: string | null;
+  decryptedContent?: string;
   is_encrypted?: boolean | null;
-  decryptedContent?: string; // client-side only, not persisted
 };
 export type DbProfile = Tables<'profiles'>;
 export type DbConversation = Tables<'conversations'>;
@@ -35,60 +23,12 @@ export interface ConversationWithDetails {
 }
 
 // ──────────────────────────────────────────
-// E2EE: publish our public key to Supabase
-// ──────────────────────────────────────────
-async function publishPublicKey(profileId: string, publicKeyJwk: string) {
-  await (supabase as any)
-    .from('user_public_keys')
-    .upsert({ profile_id: profileId, public_key: publicKeyJwk, updated_at: new Date().toISOString() }, { onConflict: 'profile_id' });
-}
-
-// Fetch their public key from Supabase
-async function fetchPublicKey(profileId: string): Promise<string | null> {
-  const { data } = await (supabase as any)
-    .from('user_public_keys')
-    .select('public_key')
-    .eq('profile_id', profileId)
-    .maybeSingle();
-  return data?.public_key ?? null;
-}
-
-// Try to establish a shared key for a 1:1 conversation
-async function tryEstablishKey(myProfileId: string, otherProfileId: string, conversationId: string) {
-  if (getCachedKey(conversationId)) return;
-  const theirPubKeyJwk = await fetchPublicKey(otherProfileId);
-  if (!theirPubKeyJwk) return;
-  await establishConversationKey(myProfileId, theirPubKeyJwk, conversationId);
-}
-
-// Decrypt a single message in-place (adds decryptedContent field)
-async function decryptDbMessage(msg: DbMessage): Promise<DbMessage> {
-  if (!msg.is_encrypted || !msg.encrypted_content || !msg.iv) {
-    return { ...msg, decryptedContent: msg.content };
-  }
-  const key = getCachedKey(msg.conversation_id);
-  if (!key) return { ...msg, decryptedContent: '🔒 (key unavailable)' };
-  const plain = await decryptMessage(key, msg.encrypted_content, msg.iv);
-  return { ...msg, decryptedContent: plain ?? '🔒 (decryption failed)' };
-}
-
-// ──────────────────────────────────────────
 // useConversations
 // ──────────────────────────────────────────
 export function useConversations() {
   const { profileId: currentUserId } = useCurrentProfileId();
   const [conversations, setConversations] = useState<ConversationWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
-  const e2eeInitialized = useRef(false);
-
-  // Initialize E2EE once when user is known
-  useEffect(() => {
-    if (!currentUserId || e2eeInitialized.current) return;
-    e2eeInitialized.current = true;
-    initializeE2EEForUser(currentUserId).then(({ publicKeyJwk }) => {
-      publishPublicKey(currentUserId, publicKeyJwk).catch(console.error);
-    });
-  }, [currentUserId]);
 
   const fetchConversations = useCallback(async () => {
     if (!currentUserId) {
@@ -135,20 +75,6 @@ export function useConversations() {
 
     const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
 
-    // Establish keys for 1:1 conversations
-    await Promise.all(
-      convs
-        .filter(c => !c.is_group)
-        .map(async (conv) => {
-          const others = allParticipants
-            ?.filter(p => p.conversation_id === conv.id && p.profile_id !== currentUserId)
-            .map(p => p.profile_id) || [];
-          if (others[0]) {
-            await tryEstablishKey(currentUserId, others[0], conv.id).catch(() => {});
-          }
-        })
-    );
-
     const convsWithDetails: ConversationWithDetails[] = await Promise.all(
       convs.map(async (conv) => {
         const convParticipants = allParticipants
@@ -179,8 +105,7 @@ export function useConversations() {
         }
 
         const otherUser = convParticipants.find(p => p.id !== currentUserId) || null;
-        const rawLastMsg = (lastMsgs?.[0] as DbMessage) || null;
-        const lastMessage = rawLastMsg ? await decryptDbMessage(rawLastMsg) : null;
+        const lastMessage = (lastMsgs?.[0] as DbMessage) || null;
 
         return {
           id: conv.id,
@@ -245,9 +170,7 @@ export function useConversationMessages(conversationId: string | null) {
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
 
-    const rawMsgs = (data || []) as DbMessage[];
-    const decrypted = await Promise.all(rawMsgs.map(decryptDbMessage));
-    setMessages(decrypted);
+    setMessages((data || []) as DbMessage[]);
     setLoading(false);
 
     // Mark as read
@@ -271,18 +194,20 @@ export function useConversationMessages(conversationId: string | null) {
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
-      }, async (payload) => {
+      }, (payload) => {
         const newMsg = payload.new as DbMessage;
-        // Avoid duplicates
         setMessages(prev => {
           if (prev.some(m => m.id === newMsg.id)) return prev;
-          return prev; // We'll add it after decryption below
+          // If we had a temporary optimistic message for this content and sender, replace it
+          const tempIdx = prev.findIndex(m => m.id.startsWith('temp-') && m.content === newMsg.content && m.sender_id === newMsg.sender_id);
+          if (tempIdx !== -1) {
+            const next = [...prev];
+            next[tempIdx] = newMsg;
+            return next;
+          }
+          return [...prev, newMsg];
         });
-        const decrypted = await decryptDbMessage(newMsg);
-        setMessages(prev => {
-          if (prev.some(m => m.id === decrypted.id)) return prev;
-          return [...prev, decrypted];
-        });
+
         // Mark as read when viewing this conversation
         if (newMsg.sender_id !== currentUserId) {
           supabase
@@ -296,10 +221,9 @@ export function useConversationMessages(conversationId: string | null) {
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
-      }, async (payload) => {
+      }, (payload) => {
         const updated = payload.new as DbMessage;
-        const decrypted = await decryptDbMessage(updated);
-        setMessages(prev => prev.map(m => (m.id === decrypted.id ? decrypted : m)));
+        setMessages(prev => prev.map(m => (m.id === updated.id ? updated : m)));
       })
       .on('postgres_changes', {
         event: 'DELETE', schema: 'public', table: 'messages',
@@ -315,54 +239,53 @@ export function useConversationMessages(conversationId: string | null) {
   }, [conversationId, currentUserId, fetchMessages]);
 
   // ──────────────────────────────────────────
-  // sendMessage with E2EE
+  // sendMessage
   // ──────────────────────────────────────────
   const sendMessage = useCallback(
     async (content: string, type: string = 'text', mediaUrl?: string): Promise<DbMessage | null> => {
       if (!conversationId || !content.trim() || !currentUserId) return null;
       setSendError(null);
 
-      const sharedKey = getCachedKey(conversationId);
-      let msgPayload: Record<string, unknown>;
+      const trimmed = content.trim();
+      const tempId = `temp-${Date.now()}`;
+      const optimistic: DbMessage = {
+        id: tempId,
+        conversation_id: conversationId,
+        sender_id: currentUserId,
+        content: trimmed,
+        message_type: type,
+        media_url: mediaUrl || null,
+        status: 'sent',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
 
-      if (sharedKey) {
-        // E2EE path: encrypt the message
-        const { ciphertext, iv } = await encryptMessage(sharedKey, content.trim());
-        msgPayload = {
-          conversation_id: conversationId,
-          sender_id: currentUserId,
-          content: '[encrypted]', // placeholder, real content is encrypted
-          encrypted_content: ciphertext,
-          iv,
-          is_encrypted: true,
-          message_type: type,
-          media_url: mediaUrl || null,
-          status: 'sent',
-        };
-      } else {
-        // Fallback: no key available (other user hasn't published their public key yet)
-        msgPayload = {
-          conversation_id: conversationId,
-          sender_id: currentUserId,
-          content: content.trim(),
-          is_encrypted: false,
-          message_type: type,
-          media_url: mediaUrl || null,
-          status: 'sent',
-        };
-      }
+      // Add optimistic message instantly to UI
+      setMessages(prev => [...prev, optimistic]);
 
       const { data, error } = await supabase
         .from('messages')
-        .insert(msgPayload as any)
+        .insert({
+          conversation_id: conversationId,
+          sender_id: currentUserId,
+          content: trimmed,
+          message_type: type,
+          media_url: mediaUrl || null,
+          status: 'sent',
+        })
         .select()
         .single();
 
       if (error) {
         console.error('Failed to send message:', error);
         setSendError('Failed to send message. Please try again.');
+        // Remove the temporary message on failure
+        setMessages(prev => prev.filter(m => m.id !== tempId));
         return null;
       }
+
+      // Replace optimistic message with actual DB row
+      setMessages(prev => prev.map(m => (m.id === tempId ? (data as DbMessage) : m)));
 
       // Update conversation timestamp
       await supabase
@@ -370,7 +293,7 @@ export function useConversationMessages(conversationId: string | null) {
         .update({ updated_at: new Date().toISOString() })
         .eq('id', conversationId);
 
-      // Progress delivery status: sent → delivered → (read on recipient side)
+      // Progress delivery status: sent → delivered
       if (data) {
         const msgId = (data as any).id;
         setTimeout(async () => {
@@ -378,11 +301,7 @@ export function useConversationMessages(conversationId: string | null) {
         }, 800);
       }
 
-      const optimistic: DbMessage = {
-        ...(data as DbMessage),
-        decryptedContent: content.trim(),
-      };
-      return optimistic;
+      return data as DbMessage;
     },
     [conversationId, currentUserId]
   );
@@ -422,15 +341,8 @@ export function useProfile(profileId: string | null) {
 }
 
 // ──────────────────────────────────────────
-// useE2EEStatus — tells UI if a conversation is encrypted
+// useE2EEStatus
 // ──────────────────────────────────────────
-export function useE2EEStatus(conversationId: string | null) {
-  const [isEncrypted, setIsEncrypted] = useState(false);
-
-  useEffect(() => {
-    if (!conversationId) { setIsEncrypted(false); return; }
-    setIsEncrypted(!!getCachedKey(conversationId));
-  }, [conversationId]);
-
-  return isEncrypted;
+export function useE2EEStatus(_conversationId: string | null) {
+  return false;
 }
