@@ -76,7 +76,8 @@ const StoryModal = ({ open, onOpenChange, defaultEventId = null, onPosted }: Sto
         ids = (data || []).map((p: any) => p.id);
         if (ids.length < names.length) toast({ title: "Some usernames weren't found", description: "Only found users were added" });
       }
-      await addStory(file, { capturedInApp: fromCamera, eventDropId: eventId, visibility: vis, position: pos, hash: await sha256(file), audience: ids });
+      const hash = await sha256(file).catch(() => null);
+      await addStory(file, { capturedInApp: fromCamera, eventDropId: eventId, visibility: vis, position: pos, hash, audience: ids });
       toast({ title: "Story shared", description: "Your story is live for 24 hours" });
       reset(); onPosted?.(); onOpenChange(false);
     } catch (e: any) {

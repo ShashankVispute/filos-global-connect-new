@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '@/contexts/AuthContext';
-import { lovable } from '@/integrations/lovable/index';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2, Mail, Lock } from 'lucide-react';
-import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
+import { getAuthErrorMessage } from '@/lib/auth';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -42,24 +42,21 @@ const Login = () => {
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
-
     try {
-      const result = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: getOAuthRedirectUri(),
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/`,
+          queryParams: { access_type: 'offline', prompt: 'consent' },
+        },
       });
-
-      if (result.error) {
-        console.error('Google sign-in failed', result.error);
-        toast.error(getAuthErrorMessage(result.error, 'Google login failed.'));
-        return;
+      if (error) {
+        console.error('Google sign-in failed', error);
+        toast.error(getAuthErrorMessage(error, 'Google login failed.'));
       }
-
-      if (result.redirected) return;
-
-      toast.success('Welcome!');
-      navigate('/', { replace: true });
-    } catch (error) {
-      console.error('Google sign-in failed', error);
+      // On success, Supabase redirects the browser — no need to navigate manually
+    } catch (err) {
+      console.error('Google sign-in failed', err);
       toast.error('Google login failed. Try again later.');
     } finally {
       setGoogleLoading(false);

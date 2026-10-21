@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Users, Heart, Send, Loader2, Radio, Mic, MicOff, Video, VideoOff } from 'lucide-react';
+import { X, Users, Heart, Send, Loader2, Radio, Mic, MicOff, Video, VideoOff, Share2, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getProfiles, uid } from '@/services/dropsApi';
@@ -181,6 +181,12 @@ const LiveRoom = () => {
     kind === 'audio' ? setMic((m) => !m) : setCam((c) => !c);
   };
 
+  const shareLive = async () => {
+    const url = `${window.location.origin}/live/${session?.id}`;
+    try { await navigator.share({ title: session?.title || 'Live', url }); }
+    catch { await navigator.clipboard.writeText(url); toast.success('Link copied!'); }
+  };
+
   const host = profiles[session?.host_id];
 
   return (
@@ -197,10 +203,23 @@ const LiveRoom = () => {
           </div>
           {phase === 'live' && <span className="px-2 py-0.5 rounded bg-destructive text-destructive-foreground text-xs font-bold">LIVE</span>}
           {session && <span className="flex items-center gap-1 text-xs bg-foreground/50 rounded px-2 py-0.5"><Users size={12} />{viewers}</span>}
+          {phase === 'live' && session && (
+            <button onClick={shareLive} aria-label="Share live" className="p-1 rounded-full hover:bg-white/20 transition-colors">
+              <Share2 size={17} />
+            </button>
+          )}
           <button onClick={isHost && phase === 'live' ? endLive : leave} aria-label={isHost ? 'End live' : 'Leave live'}><X size={22} /></button>
         </div>
 
-        {hearts.map((h) => <span key={h} className="absolute bottom-24 right-6 text-2xl pointer-events-none animate-fade-in" style={{ transform: `translateY(-${(h % 1) * 120}px)` }}>❤️</span>)}
+        {hearts.map((h) => (
+          <span
+            key={h}
+            className="absolute bottom-28 text-3xl pointer-events-none animate-heart-float"
+            style={{ right: `${16 + (h % 1) * 48}px` }}
+          >
+            ❤️
+          </span>
+        ))}
 
         {phase === 'setup' || phase === 'starting' ? (
           <div className="absolute bottom-0 inset-x-0 p-4 space-y-3 bg-gradient-to-t from-foreground/90 to-transparent">

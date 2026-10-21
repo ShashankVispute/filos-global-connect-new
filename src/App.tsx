@@ -18,6 +18,7 @@ import DropsDiscover from "./pages/drops/DropsDiscover";
 import DropHighlights from "./pages/drops/DropHighlights";
 import LiveList from "./pages/live/LiveList";
 import LiveRoom from "./pages/live/LiveRoom";
+import ComingSoon from "./pages/ComingSoon";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/live" element={<ProtectedRoute><LiveList /></ProtectedRoute>} />
             <Route path="/live/new" element={<ProtectedRoute><LiveRoom /></ProtectedRoute>} />
             <Route path="/live/:id" element={<ProtectedRoute><LiveRoom /></ProtectedRoute>} />
+            <Route path="/coming-soon" element={<ProtectedRoute><ComingSoon /></ProtectedRoute>} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

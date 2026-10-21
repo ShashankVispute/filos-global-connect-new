@@ -1,10 +1,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info, Baby, Building2, Sparkles, Megaphone } from "lucide-react";
+import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info, Baby, Building2, Sparkles, Megaphone, LogOut, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppState } from "@/hooks/useAppState";
 import { useKidsMode } from "@/contexts/KidsModeContext";
+import { useAuthContext } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 interface SettingsModalProps {
   open: boolean;
@@ -14,12 +16,38 @@ interface SettingsModalProps {
 
 const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalProps) => {
   const [activeSection, setActiveSection] = useState<'main' | 'liked' | 'saved'>('main');
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { likedPosts, savedPosts } = useAppState();
   const { toggleKidsMode } = useKidsMode();
+  const { signOut } = useAuthContext();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   const go = (path: string) => { onOpenChange(false); navigate(path); };
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      toast({
+        title: "Logged out",
+        description: "You have been signed out of Filos.",
+      });
+      onOpenChange(false);
+      navigate("/auth/login", { replace: true });
+    } catch (err) {
+      console.error("Logout error", err);
+      toast({
+        title: "Logout failed",
+        description: "Failed to sign out. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoggingOut(false);
+      setShowLogoutConfirm(false);
+    }
+  };
 
   const handleEnterKidsMode = () => {
     toggleKidsMode();
@@ -40,7 +68,7 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
       title: 'Brand Dashboard',
       description: 'Run campaigns & find creators',
       color: 'text-indigo-500',
-      action: () => go('/business'),
+      action: () => go('/coming-soon?feature=brand'),
     },
     {
       id: 'creator',
@@ -48,7 +76,7 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
       title: 'Creator Hub',
       description: 'Discover deals & manage collabs',
       color: 'text-amber-500',
-      action: () => go('/creator-hub'),
+      action: () => go('/coming-soon?feature=creator'),
     },
     {
       id: 'deals',
@@ -56,7 +84,7 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
       title: 'Deal Board',
       description: 'Browse all open campaigns',
       color: 'text-emerald-500',
-      action: () => go('/deals'),
+      action: () => go('/coming-soon?feature=deals'),
     },
     {
       id: 'kidsmode',
@@ -64,7 +92,7 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
       title: 'Kids Mode',
       description: 'Safe environment for children',
       color: 'text-pink-500',
-      action: handleEnterKidsMode
+      action: () => go('/coming-soon?feature=kidsmode'),
     },
     {
       id: 'liked',
@@ -204,6 +232,64 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
             </button>
           );
         })}
+
+        {/* Log Out Option */}
+        <div className="pt-2 border-t border-border/50">
+          {!showLogoutConfirm ? (
+            <button
+              onClick={() => setShowLogoutConfirm(true)}
+              className="w-full flex items-center gap-4 p-4 rounded-lg transition-all duration-200 border border-destructive/20 bg-destructive/5 hover:bg-destructive/10 text-destructive group"
+            >
+              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-destructive/10 text-destructive group-hover:scale-105 transition-transform">
+                <LogOut size={20} />
+              </div>
+              <div className="flex-1 text-left">
+                <h3 className="font-semibold text-sm">Log Out</h3>
+                <p className="text-xs text-destructive/70">Sign out of your account</p>
+              </div>
+            </button>
+          ) : (
+            <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 space-y-3 animate-in fade-in zoom-in-95">
+              <div className="flex items-center gap-3">
+                <LogOut size={20} className="text-destructive shrink-0" />
+                <div>
+                  <h4 className="font-semibold text-sm text-foreground">Log out of Filos?</h4>
+                  <p className="text-xs text-muted-foreground">You will need to sign back in to access your profile.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 text-xs"
+                  disabled={isLoggingOut}
+                  onClick={() => setShowLogoutConfirm(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1 text-xs font-semibold gap-1.5"
+                  disabled={isLoggingOut}
+                  onClick={handleLogout}
+                >
+                  {isLoggingOut ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      Logging out...
+                    </>
+                  ) : (
+                    <>
+                      <LogOut size={14} />
+                      Confirm Log Out
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   };

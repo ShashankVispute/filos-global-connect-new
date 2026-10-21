@@ -9,10 +9,15 @@ export function getPosition(timeout = 8000): Promise<{ lat: number; lng: number 
   });
 }
 
-export async function sha256(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const hash = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+export async function sha256(file: File): Promise<string | null> {
+  try {
+    if (!crypto?.subtle) return null;
+    const buf = await file.arrayBuffer();
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
 }
 
 export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

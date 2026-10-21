@@ -12,6 +12,7 @@ export interface ProfileTheme {
 }
 
 export const PROFILE_THEMES: ProfileTheme[] = [
+  { key: 'normal', label: '✦ Normal', gradient: 'from-gray-100 via-white to-gray-50', cssGradient: 'linear-gradient(180deg, #f9f9f9 0%, #ffffff 50%, #f3f3f3 100%)', cardStyle: 'bg-white shadow-sm border border-gray-100', accent: 'bg-gray-900', textColor: 'text-gray-900' },
   { key: 'sunset', label: '🌅 Sunset', gradient: 'from-orange-400 via-pink-500 to-purple-600', cssGradient: 'linear-gradient(135deg, #fb923c, #ec4899, #9333ea)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-orange-400', textColor: 'text-white' },
   { key: 'ocean', label: '🌊 Ocean', gradient: 'from-cyan-400 via-blue-500 to-indigo-600', cssGradient: 'linear-gradient(135deg, #22d3ee, #3b82f6, #4f46e5)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-cyan-400', textColor: 'text-white' },
   { key: 'forest', label: '🌿 Forest', gradient: 'from-emerald-400 via-green-500 to-teal-600', cssGradient: 'linear-gradient(135deg, #34d399, #22c55e, #0d9488)', cardStyle: 'bg-white/15 backdrop-blur-lg', accent: 'bg-emerald-400', textColor: 'text-white' },

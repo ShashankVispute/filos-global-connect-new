@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { X, ChevronLeft, ChevronRight, Pause, Play, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,30 +10,62 @@ import VerifiedBadge from "@/components/common/VerifiedBadge";
 interface StoryViewerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  userId?: string; // If viewing another user's stories
-  viewOwnStories?: boolean; // If viewing own stories
+  userId?: string;
+  viewOwnStories?: boolean;
 }
 
 const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: StoryViewerProps) => {
   const { userStories, myStories, markAsViewed, deleteMyStory } = useStories();
   const { toast } = useToast();
-  
+
+  // ── State ─────────────────────────────────────────────────
   const [currentUserIndex, setCurrentUserIndex] = useState(0);
   const [currentStoryIndex, setCurrentStoryIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Get the stories to display
-  const allUsers = viewOwnStories 
-    ? [{ 
-        id: 'my_stories', 
-        user: { username: 'Your Story', avatar: '' }, 
-        stories: myStories.map(s => ({ ...s, image: s.image })),
-        hasViewed: true 
-      }]
+  // ── Derived values ────────────────────────────────────────
+  const allUsers = viewOwnStories
+    ? [{ id: 'my_stories', user: { username: 'Your Story', avatar: '' }, stories: myStories, hasViewed: true }]
     : userStories;
 
-  // Find starting user index if userId provided
+  const currentUser = allUsers[currentUserIndex];
+  const currentStory = currentUser?.stories[currentStoryIndex];
+
+  // ── Callbacks (must be defined BEFORE any refs/effects that use them) ──
+  const handleNext = useCallback(() => {
+    if (!currentUser) return;
+    if (currentStoryIndex < currentUser.stories.length - 1) {
+      setCurrentStoryIndex(prev => prev + 1);
+      setProgress(0);
+    } else if (currentUserIndex < allUsers.length - 1) {
+      setCurrentUserIndex(prev => prev + 1);
+      setCurrentStoryIndex(0);
+      setProgress(0);
+    } else {
+      onOpenChange(false);
+    }
+  }, [currentUser, currentStoryIndex, currentUserIndex, allUsers.length, onOpenChange]);
+
+  const handlePrevious = useCallback(() => {
+    if (currentStoryIndex > 0) {
+      setCurrentStoryIndex(prev => prev - 1);
+      setProgress(0);
+    } else if (currentUserIndex > 0) {
+      const prevUser = allUsers[currentUserIndex - 1];
+      setCurrentUserIndex(prev => prev - 1);
+      setCurrentStoryIndex(prevUser.stories.length - 1);
+      setProgress(0);
+    }
+  }, [currentStoryIndex, currentUserIndex, allUsers]);
+
+  // ── Ref for stable timer access (declared AFTER handleNext) ──
+  const handleNextRef = useRef<() => void>(() => {});
+  useEffect(() => { handleNextRef.current = handleNext; }, [handleNext]);
+
+  // ── Effects ───────────────────────────────────────────────
+
+  // Set starting user when userId prop changes
   useEffect(() => {
     if (userId && !viewOwnStories) {
       const index = userStories.findIndex(u => u.id === userId);
@@ -44,10 +76,7 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
     }
   }, [userId, userStories, viewOwnStories]);
 
-  const currentUser = allUsers[currentUserIndex];
-  const currentStory = currentUser?.stories[currentStoryIndex];
-
-  // Mark as viewed when opening
+  // Mark story as viewed
   const currentStoryId = currentStory?.id;
   const currentUserId = currentUser?.id;
   useEffect(() => {
@@ -56,19 +85,21 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
     }
   }, [open, currentUserId, currentStoryId, markAsViewed, viewOwnStories]);
 
+  // Reset progress on story/user change
+  useEffect(() => { setProgress(0); }, [currentStoryIndex, currentUserIndex]);
+
   // Auto-progress timer
   useEffect(() => {
     if (!open || isPaused || !currentStory) return;
-    
     setProgress(0);
-    const duration = 5000; // 5 seconds per story
+    const duration = currentStory.mediaType === 'video' ? 30000 : 5000;
     const interval = 50;
     const increment = (interval / duration) * 100;
 
     const timer = setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
-          handleNext();
+          handleNextRef.current();
           return 0;
         }
         return prev + increment;
@@ -76,72 +107,37 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
     }, interval);
 
     return () => clearInterval(timer);
-  }, [currentStoryIndex, currentUserIndex, open, isPaused]);
+  }, [currentStoryIndex, currentUserIndex, open, isPaused, currentStory?.mediaType]);
 
-  const handleNext = useCallback(() => {
-    if (!currentUser) return;
-    
-    if (currentStoryIndex < currentUser.stories.length - 1) {
-      // Next story of same user
-      setCurrentStoryIndex(prev => prev + 1);
-      setProgress(0);
-    } else if (currentUserIndex < allUsers.length - 1) {
-      // Next user
-      setCurrentUserIndex(prev => prev + 1);
-      setCurrentStoryIndex(0);
-      setProgress(0);
-    } else {
-      // End of all stories
-      onOpenChange(false);
-    }
-  }, [currentUser, currentStoryIndex, currentUserIndex, allUsers.length, onOpenChange]);
-
-  const handlePrevious = useCallback(() => {
-    if (currentStoryIndex > 0) {
-      // Previous story of same user
-      setCurrentStoryIndex(prev => prev - 1);
-      setProgress(0);
-    } else if (currentUserIndex > 0) {
-      // Previous user's last story
-      const prevUser = allUsers[currentUserIndex - 1];
-      setCurrentUserIndex(prev => prev - 1);
-      setCurrentStoryIndex(prevUser.stories.length - 1);
-      setProgress(0);
-    }
-  }, [currentStoryIndex, currentUserIndex, allUsers]);
-
+  // ── Helpers ───────────────────────────────────────────────
   const handleDelete = () => {
-    if (currentStory && viewOwnStories) {
-      deleteMyStory(currentStory.id).catch(() => toast({ title: 'Could not delete story', variant: 'destructive' }));
-      toast({
-        title: "Story Deleted",
-        description: "Your story has been removed",
-      });
-      if (myStories.length <= 1) {
-        onOpenChange(false);
-      } else {
-        handleNext();
-      }
+    if (!currentStory || !viewOwnStories) return;
+    deleteMyStory(currentStory.id).catch(() => toast({ title: 'Could not delete story', variant: 'destructive' }));
+    toast({ title: "Story Deleted", description: "Your story has been removed" });
+    if (myStories.length <= 1) {
+      onOpenChange(false);
+    } else {
+      handleNext();
     }
   };
 
   const formatTime = (date: Date) => {
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const hours = Math.floor(diff / 3600000);
+    const diff = Date.now() - date.getTime();
     const minutes = Math.floor(diff / 60000);
-    
+    const hours = Math.floor(diff / 3600000);
     if (minutes < 60) return `${minutes}m ago`;
     if (hours < 24) return `${hours}h ago`;
     return date.toLocaleDateString();
   };
 
+  // ── Render ────────────────────────────────────────────────
   if (!currentUser || !currentStory) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md h-[90vh] p-0 bg-black border-0 overflow-hidden">
         <div className="relative w-full h-full">
+
           {/* Progress bars */}
           <div className="absolute top-0 left-0 right-0 z-20 flex gap-1 p-3 bg-gradient-to-b from-black/60 to-transparent">
             {currentUser.stories.map((_, index) => (
@@ -151,10 +147,7 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
                     "h-full bg-white transition-all ease-linear",
                     index < currentStoryIndex ? "w-full" : index === currentStoryIndex ? "" : "w-0"
                   )}
-                  style={index === currentStoryIndex ? { 
-                    width: `${progress}%`,
-                    transitionDuration: '50ms'
-                  } : {}}
+                  style={index === currentStoryIndex ? { width: `${progress}%`, transitionDuration: '50ms' } : {}}
                 />
               </div>
             ))}
@@ -174,7 +167,10 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
                 <span className="text-white font-semibold text-sm">
                   {viewOwnStories ? 'Your Story' : currentUser.user.username}
                 </span>
-                <p className="text-white/70 text-xs flex items-center gap-1">{formatTime(currentStory.timestamp)} <VerifiedBadge status={currentStory.verification} reasons={currentStory.reasons} /></p>
+                <p className="text-white/70 text-xs flex items-center gap-1">
+                  {formatTime(currentStory.timestamp)}
+                  <VerifiedBadge status={currentStory.verification} reasons={currentStory.reasons} />
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -201,37 +197,35 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
             </div>
           </div>
 
-          {/* Story Image */}
+          {/* Media */}
           {currentStory.mediaType === 'video' ? (
-            <video key={currentStory.id} src={currentStory.image} className="w-full h-full object-cover" autoPlay playsInline muted={false} />
-          ) : <img
-            src={currentStory.image}
-            alt="Story"
-            className="w-full h-full object-cover"
-            onTouchStart={() => setIsPaused(true)}
-            onTouchEnd={() => setIsPaused(false)}
-            onMouseDown={() => setIsPaused(true)}
-            onMouseUp={() => setIsPaused(false)}
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/placeholder.svg';
-            }}
-          />}
+            <video
+              key={currentStory.id}
+              src={currentStory.image}
+              className="w-full h-full object-cover"
+              autoPlay
+              playsInline
+            />
+          ) : (
+            <img
+              src={currentStory.image}
+              alt="Story"
+              className="w-full h-full object-cover"
+              onTouchStart={() => setIsPaused(true)}
+              onTouchEnd={() => setIsPaused(false)}
+              onMouseDown={() => setIsPaused(true)}
+              onMouseUp={() => setIsPaused(false)}
+              onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }}
+            />
+          )}
 
-          {/* Touch navigation areas */}
+          {/* Touch tap zones (left = prev, right = next) */}
           <div className="absolute inset-0 flex z-10">
-            <button
-              onClick={handlePrevious}
-              className="flex-1 cursor-pointer"
-              aria-label="Previous story"
-            />
-            <button
-              onClick={handleNext}
-              className="flex-1 cursor-pointer"
-              aria-label="Next story"
-            />
+            <button onClick={handlePrevious} className="flex-1 cursor-pointer" aria-label="Previous story" />
+            <button onClick={handleNext} className="flex-1 cursor-pointer" aria-label="Next story" />
           </div>
 
-          {/* Visible navigation buttons */}
+          {/* Chevron navigation */}
           {(currentStoryIndex > 0 || currentUserIndex > 0) && (
             <Button
               onClick={handlePrevious}
@@ -259,11 +253,7 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
               {allUsers.map((user, index) => (
                 <button
                   key={user.id}
-                  onClick={() => {
-                    setCurrentUserIndex(index);
-                    setCurrentStoryIndex(0);
-                    setProgress(0);
-                  }}
+                  onClick={() => { setCurrentUserIndex(index); setCurrentStoryIndex(0); setProgress(0); }}
                   className={cn(
                     "w-2 h-2 rounded-full transition-all",
                     index === currentUserIndex ? "bg-white w-4" : "bg-white/50"

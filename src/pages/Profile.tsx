@@ -1,7 +1,11 @@
 import { useState } from "react";
-import { Share2, MoreHorizontal, Plus, Palette, Pencil, LayoutGrid } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Share2, MoreHorizontal, Plus, Palette, Pencil, LayoutGrid, Globe, LogOut, Loader2 } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useAuthContext } from "@/contexts/AuthContext";
 
 import ProfileCurrently from "@/components/profile/ProfileCurrently";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
@@ -20,8 +24,27 @@ const Profile = () => {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [createPostOpen, setCreatePostOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const navigate = useNavigate();
+  const { signOut } = useAuthContext();
   const { profileId } = useCurrentProfileId();
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      toast.success("Logged out successfully");
+      navigate("/auth/login", { replace: true });
+    } catch (err) {
+      console.error("Logout error", err);
+      toast.error("Failed to sign out. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
+      setLogoutConfirmOpen(false);
+    }
+  };
 
   const {
     theme, interests, status, widgets, loading: profileDataLoading,
@@ -128,8 +151,16 @@ const Profile = () => {
           <button
             onClick={() => setSettingsOpen(true)}
             className={`p-2 rounded-full ${btnBg} transition-colors`}
+            title="Settings"
           >
             <MoreHorizontal size={18} className={iconColor} />
+          </button>
+          <button
+            onClick={() => setLogoutConfirmOpen(true)}
+            className={`p-2 rounded-full ${btnBg} hover:bg-destructive/20 transition-colors`}
+            title="Log Out"
+          >
+            <LogOut size={18} className={iconColor} />
           </button>
         </div>
       </div>
@@ -149,8 +180,9 @@ const Profile = () => {
             <div className="w-3 h-3 rounded-full bg-green-400 border-2 border-white shadow-sm" />
           )}
         </div>
+        <p className={`text-xs font-semibold ${subtitleColor} transition-colors duration-500`}>@{profile.username}</p>
         {joinedText && (
-          <p className={`text-xs font-semibold ${subtitleColor} transition-colors duration-500`}>{joinedText}</p>
+          <p className={`text-xs ${subtitleColor} transition-colors duration-500`}>{joinedText}</p>
         )}
       </div>
 
@@ -192,6 +224,19 @@ const Profile = () => {
               <div className="flex gap-2">
                 <span className="font-bold">relationship status</span>
                 <span className="tracking-widest">{profile.relationship_status}</span>
+              </div>
+            )}
+            {(profile as any).website && (
+              <div className="flex gap-2 items-center mt-1">
+                <Globe size={12} className="shrink-0 opacity-70" />
+                <a
+                  href={(profile as any).website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs underline underline-offset-2 truncate opacity-80 hover:opacity-100"
+                >
+                  {(profile as any).website.replace(/^https?:\/\//, '')}
+                </a>
               </div>
             )}
           </div>
@@ -255,6 +300,49 @@ const Profile = () => {
         profile={profile}
         onSave={handleUpdateProfile}
       />
+
+      {/* Logout Confirmation Dialog */}
+      <Dialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
+        <DialogContent className="max-w-xs sm:max-w-sm rounded-2xl p-6 text-center">
+          <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive mx-auto flex items-center justify-center mb-3">
+            <LogOut size={24} />
+          </div>
+          <DialogHeader>
+            <DialogTitle className="text-center text-lg font-bold">Log out of Filos?</DialogTitle>
+            <DialogDescription className="text-center text-sm text-muted-foreground">
+              Are you sure you want to sign out? You'll need to log back in to access your profile.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 mt-4">
+            <Button
+              variant="outline"
+              className="flex-1 rounded-xl"
+              disabled={isLoggingOut}
+              onClick={() => setLogoutConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1 rounded-xl font-semibold gap-1.5"
+              disabled={isLoggingOut}
+              onClick={handleLogout}
+            >
+              {isLoggingOut ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Logging out...
+                </>
+              ) : (
+                <>
+                  <LogOut size={16} />
+                  Log Out
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

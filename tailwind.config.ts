@@ -134,6 +134,11 @@ export default {
 				'pulse-glow': {
 					'0%, 100%': { boxShadow: '0 0 0 0 hsl(var(--primary) / 0.4)' },
 					'50%': { boxShadow: '0 0 20px 8px hsl(var(--primary) / 0.1)' }
+				},
+				'heart-float': {
+					'0%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+					'70%': { opacity: '1', transform: 'translateY(-80px) scale(1.1)' },
+					'100%': { opacity: '0', transform: 'translateY(-120px) scale(0.8)' }
 				}
 			},
 			animation: {
@@ -143,7 +148,8 @@ export default {
 				'slide-up': 'slide-up 0.4s ease-out',
 				'scale-in': 'scale-in 0.2s ease-out',
 				'float': 'float 3s ease-in-out infinite',
-				'pulse-glow': 'pulse-glow 2s ease-in-out infinite'
+				'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
+				'heart-float': 'heart-float 1.5s ease-out forwards'
 			}
 		}
 	},

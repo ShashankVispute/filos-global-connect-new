@@ -89,6 +89,7 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
   const sendMessage = useCallback(async (conversationId: string, text: string, type: 'text' | 'image' | 'voice' = 'text', mediaUrl?: string) => {
     if (!text.trim() || !currentUserId) return;
 
+    // This is a simplified path used by the context; ChatModal uses useConversationMessages directly
     await supabase.from('messages').insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
@@ -96,7 +97,7 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
       message_type: type,
       media_url: mediaUrl || null,
       status: 'sent',
-    });
+    } as any);
 
     await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversationId);
     refetchConversations();
@@ -106,14 +107,8 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
     if (!currentUserId || !otherProfileId || otherProfileId === currentUserId) return null;
 
     const [mineRes, theirsRes] = await Promise.all([
-      supabase
-        .from('conversation_participants')
-        .select('conversation_id')
-        .eq('profile_id', currentUserId),
-      supabase
-        .from('conversation_participants')
-        .select('conversation_id')
-        .eq('profile_id', otherProfileId),
+      supabase.from('conversation_participants').select('conversation_id').eq('profile_id', currentUserId),
+      supabase.from('conversation_participants').select('conversation_id').eq('profile_id', otherProfileId),
     ]);
 
     const myIds = new Set((mineRes.data || []).map((row) => row.conversation_id));
@@ -131,36 +126,21 @@ export const MessagesProvider: React.FC<MessagesProviderProps> = ({ children }) 
         .limit(1)
         .maybeSingle();
 
-      if (existing?.id) {
-        return existing.id;
-      }
+      if (existing?.id) return existing.id;
     }
 
     const now = new Date().toISOString();
     const { data: created, error: createError } = await supabase
       .from('conversations')
-      .insert({
-        created_by: currentUserId,
-        is_group: false,
-        updated_at: now,
-      })
+      .insert({ created_by: currentUserId, is_group: false, updated_at: now })
       .select('id')
       .single();
 
-    if (createError || !created?.id) {
-      return null;
-    }
+    if (createError || !created?.id) return null;
 
     await supabase.from('conversation_participants').insert([
-      {
-        conversation_id: created.id,
-        profile_id: currentUserId,
-        last_read_at: now,
-      },
-      {
-        conversation_id: created.id,
-        profile_id: otherProfileId,
-      },
+      { conversation_id: created.id, profile_id: currentUserId, last_read_at: now },
+      { conversation_id: created.id, profile_id: otherProfileId },
     ]);
 
     refetchConversations();

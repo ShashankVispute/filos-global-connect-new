@@ -88,10 +88,23 @@ export async function getProfiles(ids: string[]) {
 
 export async function joinDrop(id: string) { const me = await uid(); const { error } = await db.from('drop_members').insert({ drop_id: id, profile_id: me }); if (error && error.code !== '23505') throw error; }
 export async function leaveDrop(id: string) { const me = await uid(); await db.from('drop_members').delete().eq('drop_id', id).eq('profile_id', me); }
-export async function react(id: string, emoji: string, contributionId?: string) { const me = await uid(); const { error } = await db.from('drop_reactions').insert({ drop_id: id, profile_id: me, emoji, contribution_id: contributionId ?? null }); if (error) throw error; }
+export async function react(id: string, emoji: string, contributionId?: string) {
+  const me = await uid();
+  const cid = contributionId ?? null;
+  // Check if user already reacted with same emoji on this contribution
+  const { data: existing } = await db.from('drop_reactions').select('id').eq('drop_id', id).eq('profile_id', me).eq('emoji', emoji).eq('contribution_id', cid).maybeSingle();
+  if (existing) {
+    // Toggle off
+    await db.from('drop_reactions').delete().eq('id', existing.id);
+  } else {
+    const { error } = await db.from('drop_reactions').insert({ drop_id: id, profile_id: me, emoji, contribution_id: cid });
+    if (error && error.code !== '23505') throw error;
+  }
+}
 export async function comment(id: string, content: string) { const me = await uid(); const { error } = await db.from('drop_comments').insert({ drop_id: id, profile_id: me, content: content.slice(0, 500) }); if (error) throw error; }
 export async function vote(id: string, option_index: number) { const me = await uid(); const { error } = await db.from('drop_poll_votes').upsert({ drop_id: id, profile_id: me, option_index }, { onConflict: 'drop_id,profile_id' }); if (error) throw error; }
 export async function saveMemory(id: string) { const me = await uid(); const { error } = await db.from('drop_memories').insert({ drop_id: id, profile_id: me }); if (error && error.code !== '23505') throw error; }
+
 export async function listMemories() {
   const me = await uid();
   const { data } = await db.from('drop_memories').select('drop_id').eq('profile_id', me);

@@ -45,11 +45,37 @@ const EventStories = ({ dropId, isOwner, expired }: { dropId: string; isOwner: b
     const p = await getPosition();
     if (!p) { setBusy(false); return toast.error("Allow location access to check in"); }
     const { data: s } = await supabase.auth.getSession();
-    const { data, error } = await db.from("event_checkins").upsert({ drop_id: dropId, profile_id: s.session?.user.id, lat: p.lat, lng: p.lng }, { onConflict: "drop_id,profile_id" }).select().single();
+    const me = s.session?.user.id;
+    if (!me) { setBusy(false); return toast.error("Please sign in"); }
+
+    // Compute distance from drop location client-side
+    let distanceM: number | null = null;
+    let verified = false;
+    const { data: dropData } = await db.from("drops").select("lat, lng").eq("id", dropId).maybeSingle();
+    if (dropData?.lat != null && dropData?.lng != null) {
+      const R = 6371000;
+      const lat1 = p.lat * Math.PI / 180, lat2 = dropData.lat * Math.PI / 180;
+      const dLat = lat2 - lat1, dLng = (dropData.lng - p.lng) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+      distanceM = 2 * R * Math.asin(Math.sqrt(a));
+      verified = distanceM <= 1000;
+    } else {
+      // Drop has no location — allow check-in anyway
+      verified = true;
+    }
+
+    const { data, error } = await db.from("event_checkins").upsert(
+      { drop_id: dropId, profile_id: me, lat: p.lat, lng: p.lng, distance_m: distanceM, verified },
+      { onConflict: "drop_id,profile_id" }
+    ).select().single();
     setBusy(false);
     if (error) return toast.error("Check-in failed");
     setCheckin(data);
-    data.verified ? toast.success("You're checked in — private event stories unlocked") : toast.error(data.distance_m ? `You're ${Math.round(data.distance_m)}m away. Get within 1 km.` : "This event has no location to check in against");
+    if (verified) {
+      toast.success("You're checked in — event stories unlocked!");
+    } else {
+      toast.error(distanceM ? `You're ${Math.round(distanceM)}m away. Get within 1 km.` : "Too far from the event");
+    }
     load();
   };
 
