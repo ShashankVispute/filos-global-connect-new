@@ -27,12 +27,10 @@ const ThemePicker = ({ currentTheme, onSelect }: ThemePickerProps) => {
               }`}
             >
               {isNormal ? (
-                /* Special Instagram-style preview for the Normal vibe */
                 <div
                   className="h-12 rounded-lg flex flex-col items-center justify-center gap-[3px] overflow-hidden"
                   style={{ background: '#ffffff', border: '1.5px solid #e5e7eb' }}
                 >
-                  {/* Tiny IG-style dots */}
                   <div className="flex gap-[3px]">
                     <div className="w-2 h-2 rounded-sm bg-gray-200" />
                     <div className="w-2 h-2 rounded-sm bg-gray-200" />
@@ -49,10 +47,13 @@ const ThemePicker = ({ currentTheme, onSelect }: ThemePickerProps) => {
                   )}
                 </div>
               ) : (
-                <div className={`h-12 rounded-lg bg-gradient-to-br ${t.gradient} flex items-center justify-center`}>
+                <div
+                  className="h-12 rounded-lg border border-black/10 flex items-center justify-center"
+                  style={{ backgroundColor: t.cssGradient }}
+                >
                   {isActive && (
-                    <div className="bg-white/30 backdrop-blur-sm rounded-full p-1">
-                      <Check size={12} className="text-white" />
+                    <div className={`${t.textColor === 'text-white' ? 'bg-white/25' : 'bg-black/15'} backdrop-blur-sm rounded-full p-1`}>
+                      <Check size={12} className={t.textColor === 'text-white' ? 'text-white' : 'text-gray-900'} />
                     </div>
                   )}
                 </div>

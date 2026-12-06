@@ -2,9 +2,11 @@ import { Toaster as SonnerToaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuthContext } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { Loader2 } from "lucide-react";
 import Index from "./pages/Index";
+import Landing from "./pages/Landing";
 import Clips from "./pages/Clips";
 import CreatorProfile from "./pages/CreatorProfile";
 import NotFound from "./pages/NotFound";
@@ -22,6 +24,20 @@ import ComingSoon from "./pages/ComingSoon";
 
 const queryClient = new QueryClient();
 
+const RootEntry = () => {
+  const { isAuthenticated, loading } = useAuthContext();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#080514]">
+        <Loader2 className="h-8 w-8 animate-spin text-fuchsia-400" />
+      </div>
+    );
+  }
+
+  return isAuthenticated ? <Index /> : <Landing />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -35,8 +51,8 @@ const App = () => (
             <Route path="/auth/forgot-password" element={<ForgotPassword />} />
             <Route path="/auth/reset-password" element={<ResetPassword />} />
 
-            {/* Protected routes */}
-            <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+            {/* Public root shows Landing before sign-in, Index after sign-in */}
+            <Route path="/" element={<RootEntry />} />
             <Route path="/clips/:clipId" element={<ProtectedRoute><Clips /></ProtectedRoute>} />
             <Route path="/creator/:profileId" element={<ProtectedRoute><CreatorProfile /></ProtectedRoute>} />
             <Route path="/profile/:username" element={<ProtectedRoute><CreatorProfile /></ProtectedRoute>} />

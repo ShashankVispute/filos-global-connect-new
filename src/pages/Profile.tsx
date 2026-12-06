@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/contexts/AuthContext";
 
 import ProfileCurrently from "@/components/profile/ProfileCurrently";
+import ConcertMemories from "@/components/profile/ConcertMemories";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import EditProfileModal from "@/components/profile/EditProfileModal";
 import CreatePostModal from "@/components/profile/CreatePostModal";
@@ -257,6 +258,13 @@ const Profile = () => {
 
         {/* Currently Section */}
         <ProfileCurrently profile={profile} interests={interests} />
+
+        {/* Event Memories: Concerts & Shows */}
+        <ConcertMemories
+          profileId={profile.id}
+          isDark={isDark}
+          cardStyle={themeConfig.cardStyle}
+        />
 
         {/* Content Tabs */}
         <div className={`${themeConfig.cardStyle} rounded-2xl overflow-hidden transition-all duration-500`}>

@@ -36,13 +36,31 @@ const LiveRoom = () => {
 
   useEffect(() => { uid().then(setMe).catch(() => nav('/auth/login')); }, [nav]);
 
-  // Host preview camera before going live
+  // Host preview camera before going live (with audio-less fallback)
   useEffect(() => {
     if (!isHostRoute) return;
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'user' }, audio: true })
-      .then((s) => { streamRef.current = s; if (videoRef.current) videoRef.current.srcObject = s; setHasVideo(true); })
-      .catch(() => toast.error('Camera or microphone permission is needed to go live'));
-    return () => { streamRef.current?.getTracks().forEach((t) => t.stop()); };
+    let cancelled = false;
+    (async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+        if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
+        streamRef.current = s;
+        if (videoRef.current) videoRef.current.srcObject = s;
+        setHasVideo(true);
+      } catch {
+        try {
+          const fallback = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          if (cancelled) { fallback.getTracks().forEach((t) => t.stop()); return; }
+          streamRef.current = fallback;
+          if (videoRef.current) videoRef.current.srcObject = fallback;
+          setHasVideo(true);
+          setMic(false);
+        } catch {
+          toast.error('Camera or microphone permission is needed to go live');
+        }
+      }
+    })();
+    return () => { cancelled = true; streamRef.current?.getTracks().forEach((t) => t.stop()); };
   }, [isHostRoute]);
 
   // Viewer: load session
