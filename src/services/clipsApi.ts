@@ -300,10 +300,23 @@ export const clipsApi = {
     const { data, error } = await sb
       .from("clip_comments")
       .insert({ clip_id: clipId, profile_id: profileId, content: content.trim() })
-      .select("id, clip_id, profile_id, content, created_at, profiles!clip_comments_profile_id_fkey(*)")
+      .select("id, clip_id, profile_id, content, created_at")
       .single();
 
     if (error) throw error;
+
+    // Fetch author profile & bump comments_count in parallel
+    const [{ data: profile }, { data: postRow }] = await Promise.all([
+      sb.from("profiles").select("id, username, display_name, avatar_url").eq("id", profileId).maybeSingle(),
+      sb.from("posts").select("comments_count").eq("id", clipId).maybeSingle(),
+    ]);
+
+    if (postRow) {
+      sb.from("posts")
+        .update({ comments_count: (postRow.comments_count || 0) + 1 })
+        .eq("id", clipId)
+        .then(() => {});
+    }
 
     return {
       id: data.id,
@@ -311,27 +324,39 @@ export const clipsApi = {
       profileId: data.profile_id,
       content: data.content,
       createdAt: data.created_at,
-      author: toAuthor(data.profiles),
+      author: toAuthor(profile),
     };
   },
 
   async getComments(clipId: string, limit = 50): Promise<ClipComment[]> {
     const { data, error } = await sb
       .from("clip_comments")
-      .select("id, clip_id, profile_id, content, created_at, profiles!clip_comments_profile_id_fkey(*)")
+      .select("id, clip_id, profile_id, content, created_at")
       .eq("clip_id", clipId)
       .order("created_at", { ascending: false })
       .limit(limit);
 
     if (error) throw error;
 
-    return (data || []).map((row: any) => ({
+    const rows = data || [];
+    const profileIds = Array.from(new Set(rows.map((r: any) => r.profile_id).filter(Boolean))) as string[];
+    let profileMap = new Map<string, any>();
+
+    if (profileIds.length > 0) {
+      const { data: profs } = await sb
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", profileIds);
+      profileMap = new Map((profs || []).map((p: any) => [p.id, p]));
+    }
+
+    return rows.map((row: any) => ({
       id: row.id,
       clipId: row.clip_id,
       profileId: row.profile_id,
       content: row.content,
       createdAt: row.created_at,
-      author: toAuthor(row.profiles),
+      author: toAuthor(profileMap.get(row.profile_id)),
     }));
   },
 

@@ -6,6 +6,20 @@ import { useAppState } from "@/hooks/useAppState";
 import { toast } from "sonner";
 import FactCheckBadge from "@/components/moderation/FactCheckBadge";
 import ReportDialog from "@/components/moderation/ReportDialog";
+import postChai from "@/assets/ai-posts/post-chai.jpg";
+import postDelhi from "@/assets/ai-posts/post-delhi.jpg";
+import postCafe from "@/assets/ai-posts/post-cafe.jpg";
+import postConcert from "@/assets/ai-posts/post-concert.jpg";
+
+const AI_FALLBACK_IMAGES = [postChai, postDelhi, postCafe, postConcert];
+
+function getFallbackPostImage(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return AI_FALLBACK_IMAGES[hash % AI_FALLBACK_IMAGES.length];
+}
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import CommentsSheet from "@/components/post/CommentsSheet";
 import PostAnalyticsModal from "@/components/post/PostAnalyticsModal";
@@ -179,11 +193,13 @@ const PostCard = ({ post }: PostCardProps) => {
           </div>
         )}
         <img
-          src={post.content.media[0]}
+          src={post.content.media[0] || getFallbackPostImage(post.id)}
           alt="Post content"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           onError={(e) => {
-            (e.target as HTMLImageElement).src = '/placeholder.svg';
+            const img = e.target as HTMLImageElement;
+            const fallback = getFallbackPostImage(post.id);
+            if (img.src !== fallback) img.src = fallback;
           }}
         />
         {post.content.media.length > 1 && (

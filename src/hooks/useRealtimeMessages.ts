@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useCurrentProfileId } from './useCurrentProfileId';
+import { decryptEnvelope, encryptEnvelope, getConversationKey } from '@/lib/e2ee';
 
 export type DbMessage = Tables<'messages'> & {
   decryptedContent?: string;
@@ -105,7 +106,12 @@ export function useConversations() {
         }
 
         const otherUser = convParticipants.find(p => p.id !== currentUserId) || null;
-        const lastMessage = (lastMsgs?.[0] as DbMessage) || null;
+        let lastMessage = (lastMsgs?.[0] as DbMessage) || null;
+        if (lastMessage) {
+          const key = await getConversationKey(conv.id, currentUserId, (otherUser as any)?.public_key);
+          const { text, isEncrypted } = await decryptEnvelope(key, lastMessage.content);
+          lastMessage = { ...lastMessage, decryptedContent: text, is_encrypted: isEncrypted };
+        }
 
         return {
           id: conv.id,
@@ -157,6 +163,16 @@ export function useConversationMessages(conversationId: string | null) {
   const [sendError, setSendError] = useState<string | null>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
+  const decryptMsg = useCallback(
+    async (msg: DbMessage): Promise<DbMessage> => {
+      if (!conversationId) return msg;
+      const key = await getConversationKey(conversationId, currentUserId);
+      const { text, isEncrypted } = await decryptEnvelope(key, msg.content);
+      return { ...msg, decryptedContent: text, is_encrypted: isEncrypted };
+    },
+    [conversationId, currentUserId]
+  );
+
   const fetchMessages = useCallback(async () => {
     if (!conversationId || !currentUserId) {
       setMessages([]);
@@ -170,7 +186,8 @@ export function useConversationMessages(conversationId: string | null) {
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true });
 
-    setMessages((data || []) as DbMessage[]);
+    const decrypted = await Promise.all(((data || []) as DbMessage[]).map(decryptMsg));
+    setMessages(decrypted);
     setLoading(false);
 
     // Mark as read
@@ -194,12 +211,14 @@ export function useConversationMessages(conversationId: string | null) {
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
-      }, (payload) => {
-        const newMsg = payload.new as DbMessage;
+      }, async (payload) => {
+        const rawMsg = payload.new as DbMessage;
+        const newMsg = await decryptMsg(rawMsg);
         setMessages(prev => {
           if (prev.some(m => m.id === newMsg.id)) return prev;
-          // If we had a temporary optimistic message for this content and sender, replace it
-          const tempIdx = prev.findIndex(m => m.id.startsWith('temp-') && m.content === newMsg.content && m.sender_id === newMsg.sender_id);
+          const tempIdx = prev.findIndex(
+            m => m.id.startsWith('temp-') && m.sender_id === newMsg.sender_id && (m.content === newMsg.content || m.decryptedContent === newMsg.decryptedContent)
+          );
           if (tempIdx !== -1) {
             const next = [...prev];
             next[tempIdx] = newMsg;
@@ -221,8 +240,8 @@ export function useConversationMessages(conversationId: string | null) {
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'messages',
         filter: `conversation_id=eq.${conversationId}`,
-      }, (payload) => {
-        const updated = payload.new as DbMessage;
+      }, async (payload) => {
+        const updated = await decryptMsg(payload.new as DbMessage);
         setMessages(prev => prev.map(m => (m.id === updated.id ? updated : m)));
       })
       .on('postgres_changes', {
@@ -247,12 +266,18 @@ export function useConversationMessages(conversationId: string | null) {
       setSendError(null);
 
       const trimmed = content.trim();
+      const key = await getConversationKey(conversationId, currentUserId);
+      const encryptedContent = key ? await encryptEnvelope(key, trimmed) : trimmed;
+      const isEncrypted = Boolean(key);
+
       const tempId = `temp-${Date.now()}`;
       const optimistic: DbMessage = {
         id: tempId,
         conversation_id: conversationId,
         sender_id: currentUserId,
-        content: trimmed,
+        content: encryptedContent,
+        decryptedContent: trimmed,
+        is_encrypted: isEncrypted,
         message_type: type,
         media_url: mediaUrl || null,
         status: 'sent',
@@ -268,7 +293,7 @@ export function useConversationMessages(conversationId: string | null) {
         .insert({
           conversation_id: conversationId,
           sender_id: currentUserId,
-          content: trimmed,
+          content: encryptedContent,
           message_type: type,
           media_url: mediaUrl || null,
           status: 'sent',
@@ -284,8 +309,13 @@ export function useConversationMessages(conversationId: string | null) {
         return null;
       }
 
-      // Replace optimistic message with actual DB row
-      setMessages(prev => prev.map(m => (m.id === tempId ? (data as DbMessage) : m)));
+      // Replace optimistic message with actual DB row (preserving decryptedContent)
+      const savedMsg: DbMessage = {
+        ...(data as DbMessage),
+        decryptedContent: trimmed,
+        is_encrypted: isEncrypted,
+      };
+      setMessages(prev => prev.map(m => (m.id === tempId ? savedMsg : m)));
 
       // Update conversation timestamp
       await supabase
@@ -343,6 +373,22 @@ export function useProfile(profileId: string | null) {
 // ──────────────────────────────────────────
 // useE2EEStatus
 // ──────────────────────────────────────────
-export function useE2EEStatus(_conversationId: string | null) {
-  return false;
+export function useE2EEStatus(conversationId: string | null) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!conversationId) {
+      setReady(false);
+      return;
+    }
+    getConversationKey(conversationId).then((k) => {
+      if (!cancelled) setReady(Boolean(k));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [conversationId]);
+
+  return ready;
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Share2, MoreHorizontal, Plus, Palette, Pencil, LayoutGrid, Globe, LogOut, Loader2 } from "lucide-react";
+import { Share2, MoreHorizontal, Plus, Palette, Pencil, Moon, Sun, Globe, LogOut, Loader2 } from "lucide-react";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -25,6 +25,9 @@ const Profile = () => {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [createPostOpen, setCreatePostOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [darkTheme, setDarkTheme] = useState(() =>
+    document.documentElement.classList.contains("dark")
+  );
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -97,14 +100,16 @@ const Profile = () => {
     }
   };
 
-  const switchToClassic = async () => {
+  const toggleGlobalDarkTheme = () => {
+    const next = !darkTheme;
+    setDarkTheme(next);
+    document.documentElement.classList.toggle("dark", next);
     try {
-      await updateProfile({ profile_mode: 'classic' } as any);
-      toast.success('Switched to Classic profile');
-      window.location.reload();
+      localStorage.setItem("filos_color_theme", next ? "dark" : "light");
     } catch {
-      toast.error('Could not switch profile mode');
+      // ignore
     }
+    toast.success(next ? "Dark theme enabled across app" : "Light theme enabled");
   };
 
   if (loading || !profile) {
@@ -137,11 +142,12 @@ const Profile = () => {
             <Palette size={18} className={iconColor} />
           </button>
           <button
-            onClick={switchToClassic}
+            onClick={toggleGlobalDarkTheme}
             className={`p-2 rounded-full ${btnBg} transition-colors`}
-            title="Switch to Classic profile"
+            title={darkTheme ? "Switch to Light theme" : "Switch to Dark theme"}
+            aria-label={darkTheme ? "Switch to Light theme" : "Switch to Dark theme"}
           >
-            <LayoutGrid size={18} className={iconColor} />
+            {darkTheme ? <Sun size={18} className={iconColor} /> : <Moon size={18} className={iconColor} />}
           </button>
           <button
             onClick={handleShareProfile}

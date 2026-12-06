@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster as SonnerToaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -38,10 +39,39 @@ const RootEntry = () => {
   return isAuthenticated ? <Index /> : <Landing />;
 };
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
+const App = () => {
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("filos_color_theme");
+      if (saved === "dark") {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <SonnerToaster position="top-center" richColors closeButton />
+      <SonnerToaster
+        position="top-center"
+        duration={2400}
+        offset={14}
+        toastOptions={{
+          classNames: {
+            toast:
+              "!rounded-full !bg-zinc-900/95 !text-white !border !border-white/15 !backdrop-blur-xl !shadow-[0_12px_32px_rgba(0,0,0,0.45)] !px-4 !py-2.5 !min-h-0 !w-auto !max-w-[90vw] !text-xs !font-semibold",
+            title: "!text-xs !font-semibold !text-white",
+            description: "!text-[11px] !text-white/75",
+            error: "!border-rose-500/40",
+            success: "!border-emerald-400/40",
+            info: "!border-white/20",
+          },
+        }}
+      />
       <BrowserRouter>
         <AuthProvider>
           <Routes>
@@ -73,6 +103,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

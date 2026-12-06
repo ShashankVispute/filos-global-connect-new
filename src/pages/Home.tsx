@@ -14,6 +14,19 @@ import { useStories } from "@/contexts/StoriesContext";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { filterPostsForKids } from "@/utils/contentFilter";
 
+const AI_CAPTIONS = [
+  "Evening kulhad chai & good vibes in Delhi ☕✨",
+  "Golden hour glow at India Gate 🌅",
+  "Slow mornings with matcha & vinyl 🎧🍵",
+  "Lost in the lights tonight 🎶🔥",
+];
+
+function getFallbackCaption(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return AI_CAPTIONS[hash % AI_CAPTIONS.length];
+}
+
 const Home = () => {
   const nav = useNavigate();
   const [refreshing, setRefreshing] = useState(false);
@@ -29,7 +42,7 @@ const Home = () => {
     const mapped = rows.filter((r) => r.postType !== 'clip').map((r) => ({
       id: r.id,
       author: { username: r.author.username, avatar: r.author.avatarUrl, verified: false },
-      content: { type: 'image' as const, media: r.mediaUrl ? [r.mediaUrl] : [], caption: r.caption },
+      content: { type: 'image' as const, media: r.mediaUrl ? [r.mediaUrl] : [], caption: r.caption?.trim() || getFallbackCaption(r.id) },
       engagement: { likes: r.likesCount, comments: r.commentsCount, shares: r.sharesCount, isLiked: r.isLiked },
       timestamp: formatDistanceToNow(new Date(r.createdAt), { addSuffix: true }),
       isSaved: r.isSaved, isOwn: r.profileId === profileId,
@@ -100,29 +113,44 @@ const Home = () => {
           </button>
 
           {/* Active Live Drops (if any) */}
-          {drops.map((d) => (
-            <button
-              key={`drop-${d.id}`}
-              onClick={() => nav(`/drops/${d.id}`)}
-              className="flex flex-col items-center gap-1.5 shrink-0 group"
-            >
-              <div className="relative w-16 h-16 rounded-full p-[2px] bg-gradient-to-tr from-primary via-fuchsia-500 to-orange-400 group-hover:scale-105 transition-transform">
-                <div className="w-full h-full rounded-full overflow-hidden bg-foreground">
-                  {d.cover_url ? (
-                    <img src={d.cover_url} alt={d.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary/80 to-foreground" />
-                  )}
+          {drops.map((d) => {
+            let isWatched = false;
+            try {
+              const raw = localStorage.getItem('filos_watched_drops');
+              isWatched = raw ? (JSON.parse(raw) as string[]).includes(d.id) : false;
+            } catch {
+              isWatched = false;
+            }
+            return (
+              <button
+                key={`drop-${d.id}`}
+                onClick={() => nav(`/drops/${d.id}`)}
+                className="flex flex-col items-center gap-1.5 shrink-0 group"
+              >
+                <div
+                  className={`relative w-16 h-16 rounded-full p-[2px] group-hover:scale-105 transition-transform ${
+                    isWatched
+                      ? 'bg-muted-foreground/35'
+                      : 'bg-gradient-to-tr from-primary via-fuchsia-500 to-orange-400'
+                  }`}
+                >
+                  <div className="w-full h-full rounded-full overflow-hidden bg-foreground">
+                    {d.cover_url ? (
+                      <img src={d.cover_url} alt={d.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-primary/80 to-foreground" />
+                    )}
+                  </div>
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-primary text-[9px] font-extrabold text-primary-foreground uppercase">
+                    Drop
+                  </span>
                 </div>
-                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-primary text-[9px] font-extrabold text-primary-foreground uppercase">
-                  Drop
+                <span className="text-xs font-medium text-muted-foreground max-w-[68px] truncate">
+                  {d.title}
                 </span>
-              </div>
-              <span className="text-xs font-medium text-muted-foreground max-w-[68px] truncate">
-                {d.title}
-              </span>
-            </button>
-          ))}
+              </button>
+            );
+          })}
 
           {/* 3. Other People's Stories */}
           {userStories.map((userStory, index) => (

@@ -43,11 +43,31 @@ export function kindFromFile(f: File): 'photo' | 'video' | 'voice' {
 
 export async function createDrop(input: Partial<Drop> & { title: string }, first?: { kind: string; media_url?: string; text_content?: string }) {
   const me = await uid();
-  const { data, error } = await db.from('drops').insert({ ...input, profile_id: me }).select().single();
+  const expiresAt = input.expires_at ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await db.from('drops').insert({ ...input, expires_at: expiresAt, profile_id: me }).select().single();
   if (error) throw error;
   await db.from('drop_members').insert({ drop_id: data.id, profile_id: me });
   if (first) await addContribution(data.id, first);
   return data as Drop;
+}
+
+export async function deleteDrop(id: string) {
+  await db.from('drops').delete().eq('id', id);
+}
+
+export async function purgeMyExpiredDrops() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const me = data.session?.user.id;
+    if (!me) return;
+    await db
+      .from('drops')
+      .delete()
+      .eq('profile_id', me)
+      .lte('expires_at', new Date().toISOString());
+  } catch {
+    // Non-blocking cleanup
+  }
 }
 
 export async function addContribution(dropId: string, c: { kind: string; media_url?: string; text_content?: string }) {
@@ -57,6 +77,7 @@ export async function addContribution(dropId: string, c: { kind: string; media_u
 }
 
 export async function listActiveDrops() {
+  purgeMyExpiredDrops();
   const { data, error } = await db.from('drops').select('*').gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: false }).limit(60);
   if (error) throw error;
@@ -66,7 +87,16 @@ export async function listActiveDrops() {
 export async function getDrop(id: string) {
   const { data, error } = await db.from('drops').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
-  return data as Drop | null;
+  if (!data) return null;
+  if (new Date(data.expires_at).getTime() <= Date.now()) {
+    // Auto-delete expired drop if owned by current user
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData.session?.user.id === data.profile_id) {
+      await db.from('drops').delete().eq('id', id);
+    }
+    return null;
+  }
+  return data as Drop;
 }
 
 export async function getDropBundle(id: string) {
@@ -92,7 +122,9 @@ export async function react(id: string, emoji: string, contributionId?: string) 
   const me = await uid();
   const cid = contributionId ?? null;
   // Check if user already reacted with same emoji on this contribution
-  const { data: existing } = await db.from('drop_reactions').select('id').eq('drop_id', id).eq('profile_id', me).eq('emoji', emoji).eq('contribution_id', cid).maybeSingle();
+  let q = db.from('drop_reactions').select('id').eq('drop_id', id).eq('profile_id', me).eq('emoji', emoji);
+  q = cid === null ? q.is('contribution_id', null) : q.eq('contribution_id', cid);
+  const { data: existing } = await q.maybeSingle();
   if (existing) {
     // Toggle off
     await db.from('drop_reactions').delete().eq('id', existing.id);

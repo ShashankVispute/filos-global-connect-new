@@ -1,5 +1,6 @@
-import { Home, Film, Camera, Search, User, MessageSquare } from "lucide-react";
+import { Home, Film, Camera, User, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUnreadCounts } from "@/hooks/useUnreadCounts";
 
 interface MobileNavigationProps {
   activeTab: string;
@@ -7,10 +8,11 @@ interface MobileNavigationProps {
 }
 
 const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => {
+  const unread = useUnreadCounts();
   const navItems = [
     { id: 'home', icon: Home, label: 'Home' },
     { id: 'clips', icon: Film, label: 'Clips' },
-    { id: 'thoughts', icon: MessageSquare, label: 'Thoughts' },
+    { id: 'chats', icon: MessageCircle, label: 'Chats', badge: unread.messages },
     { id: 'post', icon: Camera, label: 'Post' },
     { id: 'profile', icon: User, label: 'Profile' },
   ];
@@ -27,7 +29,7 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
               key={item.id}
               onClick={() => onTabChange(item.id)}
               className={cn(
-                "flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300",
+                "relative flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300",
                 "min-w-[48px] min-h-[48px] group",
                 isActive && "text-primary bg-primary/10 scale-105",
                 !isActive && "text-muted-foreground hover:text-primary hover:bg-secondary/50 hover-lift"
@@ -42,6 +44,11 @@ const MobileNavigation = ({ activeTab, onTabChange }: MobileNavigationProps) => 
                   "group-hover:scale-110"
                 )}
               />
+              {item.badge && item.badge > 0 ? (
+                <span className="absolute top-1 right-1.5 min-w-4 h-4 px-1 text-[10px] leading-4 font-bold text-center bg-primary text-primary-foreground rounded-full">
+                  {item.badge > 9 ? '9+' : item.badge}
+                </span>
+              ) : null}
               <span className={cn(
                 "text-xs mt-1 font-medium transition-all duration-300",
                 isActive && "text-primary font-semibold"

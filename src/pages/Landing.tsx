@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Radio, ShieldCheck, Camera, Clock, Sparkles, Lock } from "lucide-react";
 import filosLogo from "@/assets/filos-logo.png";
 import personDancing from "@/assets/landing/person-dancing.jpg";
 import personLaughing from "@/assets/landing/person-laughing.jpg";
@@ -10,14 +10,18 @@ import featureCustomize from "@/assets/landing/feature-customize.jpg";
 import featureFriends from "@/assets/landing/feature-friends.jpg";
 import featureChat from "@/assets/landing/feature-chat.jpg";
 import featureBadges from "@/assets/landing/feature-badges.jpg";
+import featureLiveDrops from "@/assets/landing/feature-live-drops.jpg";
+import featureVerified from "@/assets/landing/feature-verified.jpg";
+import featurePostsClips from "@/assets/landing/feature-posts-clips.jpg";
 
-type NavSectionId = "hero" | "crossing" | "customize" | "explore";
+type NavSectionId = "hero" | "crossing" | "customize" | "explore" | "drops";
 
 const NAV_ITEMS: { id: NavSectionId; label: string }[] = [
   { id: "hero", label: "Overview" },
   { id: "crossing", label: "Wired In" },
   { id: "customize", label: "Customize" },
   { id: "explore", label: "Explore" },
+  { id: "drops", label: "Live Drops" },
 ];
 
 /**
@@ -333,8 +337,8 @@ const Landing = () => {
           </h1>
 
           <p className="text-sm sm:text-lg text-[#0A0A0C]/80 max-w-xl mx-auto pt-2 font-medium">
-            Your space to dance, laugh, customize your profile, and find your people—wired in and
-            unfiltered.
+            Your space to dance, laugh, customize your profile, drop 24h moments, and chat with
+            end-to-end encryption—wired in and unfiltered.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4 pointer-events-auto">
@@ -535,19 +539,128 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* STACKED SECTION 03 & 04: CHAT & BADGES ON CHARTREUSE-YELLOW (#B4EB1E) */}
-      <section className="relative z-40 -mt-8 rounded-t-[2.5rem] bg-[#B4EB1E] text-[#0A0A0C] px-5 sm:px-10 lg:px-16 py-20 sm:py-28 shadow-[0_-20px_60px_rgba(0,0,0,0.25)]">
+      {/* STACKED SECTION 03 & 04: LIVE DROPS, VERIFIED & POSTS */}
+      <section
+        id="drops"
+        className="scroll-mt-16 relative z-40 -mt-8 rounded-t-[2.5rem] bg-[#B4EB1E] text-[#0A0A0C] px-5 sm:px-10 lg:px-16 py-20 sm:py-28 shadow-[0_-20px_60px_rgba(0,0,0,0.25)]"
+      >
         <div className="max-w-7xl mx-auto space-y-12">
+          {/* Header for Live Drops, Verified & Posts */}
+          <div className="max-w-3xl space-y-4">
+            <p className="text-xs font-mono tracking-[0.25em] uppercase text-[#0A0A0C]/70">
+              03 / 04 · LIVE DROPS · VERIFIED · POSTS
+            </p>
+            <h2 className="text-4xl sm:text-6xl font-black tracking-tight leading-[0.95]">
+              Don&apos;t just post it. Drop it.
+            </h2>
+            <p className="text-base sm:text-lg text-[#0A0A0C]/80 font-medium">
+              Open your device camera to start a 24-hour collaborative Live Drop, verify real-life
+              moments by location, and share posts, clips &amp; AI highlights.
+            </p>
+          </div>
+
+          {/* 3-Column Feature Showcase: Live Drops, Verified, Posts & Clips */}
+          <div className="grid md:grid-cols-3 gap-6">
+            {/* Live Drops Card */}
+            <div className="group rounded-3xl bg-[#0A0A0C] text-white p-6 space-y-4 hover:-translate-y-1.5 transition-transform duration-500 flex flex-col">
+              <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#B4EB1E]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Radio size={14} />
+                  Live Drops
+                </span>
+                <span className="inline-flex items-center gap-1 text-white/70">
+                  <Clock size={12} />
+                  24h
+                </span>
+              </div>
+              <h3 className="text-2xl font-black tracking-tight">
+                Collaborative 24h Stories
+              </h3>
+              <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                Snap or go live straight from your camera. Friends &amp; nearby people join, add
+                photos/videos, react in real time, and auto-expire after 24 hours.
+              </p>
+              <div className="mt-auto pt-2 rounded-2xl overflow-hidden">
+                <img
+                  src={featureLiveDrops}
+                  alt="Live Drops collaborative 24-hour story"
+                  className="w-full h-72 object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              </div>
+            </div>
+
+            {/* Verified Moments Card */}
+            <div className="group rounded-3xl bg-white text-[#0A0A0C] border border-black/10 p-6 space-y-4 hover:-translate-y-1.5 transition-transform duration-500 shadow-xl flex flex-col">
+              <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-emerald-700">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck size={14} />
+                  Verified
+                </span>
+                <span className="text-black/55">GPS + Camera</span>
+              </div>
+              <h3 className="text-2xl font-black tracking-tight">
+                Real People. Verified Places.
+              </h3>
+              <p className="text-xs sm:text-sm text-black/75 font-medium leading-relaxed">
+                Location-verified Drops &amp; fact-checked posts ensure what you see is genuinely
+                happening right there—zero recycled spam.
+              </p>
+              <div className="mt-auto pt-2 rounded-2xl overflow-hidden">
+                <img
+                  src={featureVerified}
+                  alt="Verified real-life moments and fact-checked posts"
+                  className="w-full h-72 object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              </div>
+            </div>
+
+            {/* Posts, Clips & AI Highlights Card */}
+            <div className="group rounded-3xl bg-[#0A0A0C] text-white p-6 space-y-4 hover:-translate-y-1.5 transition-transform duration-500 flex flex-col">
+              <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#B4EB1E]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Camera size={14} />
+                  Posts &amp; Clips
+                </span>
+                <span className="inline-flex items-center gap-1 text-white/70">
+                  <Sparkles size={12} />
+                  AI Reels
+                </span>
+              </div>
+              <h3 className="text-2xl font-black tracking-tight">
+                Posts, Clips &amp; Memories
+              </h3>
+              <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                Share feed posts, short vertical clips, concert ticket stubs, and turn your favorite
+                Drops into AI Highlight reels saved forever.
+              </p>
+              <div className="mt-auto pt-2 rounded-2xl overflow-hidden">
+                <img
+                  src={featurePostsClips}
+                  alt="Posts, clips and AI highlights"
+                  className="w-full h-72 object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Chat & Badges Row */}
           <div className="grid md:grid-cols-2 gap-8">
             <div className="group rounded-3xl bg-[#0A0A0C] text-white p-6 sm:p-8 space-y-5 hover:-translate-y-1.5 transition-transform duration-500">
-              <p className="text-xs font-mono tracking-[0.2em] uppercase text-[#B4EB1E]">
-                03 / 04 · CHAT
-              </p>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <p className="text-xs font-mono tracking-[0.2em] uppercase text-[#B4EB1E]">
+                  04 / 04 · CHAT
+                </p>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold">
+                  <Lock size={12} />
+                  End-to-End Encrypted · AES-GCM 256
+                </span>
+              </div>
               <h3 className="text-3xl sm:text-4xl font-black tracking-tight">
                 Chat with ur besties
               </h3>
               <p className="text-sm text-white/75">
-                Fast DMs, group chats, and real-time conversations with your people.
+                Fast DMs, group chats, and real-time conversations—encrypted in your browser with
+                256-bit AES-GCM before leaving your device.
               </p>
               <img
                 src={featureChat}
@@ -558,13 +671,13 @@ const Landing = () => {
 
             <div className="group rounded-3xl bg-white text-[#0A0A0C] border border-black/10 p-6 sm:p-8 space-y-5 hover:-translate-y-1.5 transition-transform duration-500 shadow-xl">
               <p className="text-xs font-mono tracking-[0.2em] uppercase text-black/60">
-                04 / 04 · BADGES
+                BADGES &amp; MEMORIES
               </p>
               <h3 className="text-3xl sm:text-4xl font-black tracking-tight">
                 Collect all the badges
               </h3>
               <p className="text-sm text-black/75 font-medium">
-                Unlock glossy 3D badges, OG status stickers, and boosts as you explore.
+                Unlock glossy 3D badges, OG status stickers, and concert memories as you explore.
               </p>
               <img
                 src={featureBadges}

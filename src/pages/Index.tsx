@@ -2,7 +2,7 @@ import { useState } from "react";
 import MobileNavigation from "@/components/layout/MobileNavigation";
 import Home from "./Home";
 import Clips from "./Clips";
-import Thoughts from "./Thoughts";
+import ChatModal from "@/components/home/ChatModal";
 import Post from "./Post";
 import Profile from "./Profile";
 import KidsMode from "./KidsMode";
@@ -23,8 +23,8 @@ const Index = () => {
         return <Home />;
       case "clips":
         return <Clips />;
-      case "thoughts":
-        return <Thoughts />;
+      case "chats":
+        return <ChatModal open={true} onOpenChange={() => {}} embedded />;
       case "post":
         return <Post />;
       case "profile":

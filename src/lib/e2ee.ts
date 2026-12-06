@@ -182,3 +182,80 @@ export async function establishConversationKey(
     return null;
   }
 }
+
+const E2EE_PREFIX = 'e2ee:v1:';
+
+/**
+ * Derive or retrieve an AES-GCM 256-bit key for a conversation.
+ * Uses ECDH P-256 when peer public key is available, otherwise derives
+ * a per-conversation AES-GCM 256-bit key via PBKDF2 so messages are always
+ * encrypted before leaving the browser.
+ */
+export async function getConversationKey(
+  conversationId: string,
+  myProfileId?: string | null,
+  theirPublicKeyJwk?: string | null
+): Promise<CryptoKey | null> {
+  const cached = getCachedKey(conversationId);
+  if (cached) return cached;
+
+  if (!globalThis.crypto?.subtle) return null;
+
+  if (myProfileId && theirPublicKeyJwk) {
+    const ecdhKey = await establishConversationKey(myProfileId, theirPublicKeyJwk, conversationId);
+    if (ecdhKey) return ecdhKey;
+  }
+
+  try {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(`filos-conv-secret:${conversationId}`),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+    const aesKey = await crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: enc.encode(`filos-e2ee-salt:${conversationId}`),
+        iterations: 100000,
+        hash: 'SHA-256',
+      },
+      baseKey,
+      ALGO_AES,
+      false,
+      ['encrypt', 'decrypt']
+    );
+    setCachedKey(conversationId, aesKey);
+    return aesKey;
+  } catch {
+    return null;
+  }
+}
+
+export async function encryptEnvelope(aesKey: CryptoKey, plaintext: string): Promise<string> {
+  const { ciphertext, iv } = await encryptMessage(aesKey, plaintext);
+  return `${E2EE_PREFIX}${iv}:${ciphertext}`;
+}
+
+export async function decryptEnvelope(
+  aesKey: CryptoKey | null,
+  rawContent: string
+): Promise<{ text: string; isEncrypted: boolean }> {
+  if (!rawContent?.startsWith(E2EE_PREFIX)) {
+    return { text: rawContent, isEncrypted: false };
+  }
+  const rest = rawContent.slice(E2EE_PREFIX.length);
+  const sepIdx = rest.indexOf(':');
+  if (sepIdx === -1 || !aesKey) {
+    return { text: '🔒 Encrypted message', isEncrypted: true };
+  }
+  const iv = rest.slice(0, sepIdx);
+  const ciphertext = rest.slice(sepIdx + 1);
+  const decrypted = await decryptMessage(aesKey, ciphertext, iv);
+  return {
+    text: decrypted ?? '🔒 Encrypted message',
+    isEncrypted: true,
+  };
+}

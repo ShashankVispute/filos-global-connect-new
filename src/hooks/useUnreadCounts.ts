@@ -37,7 +37,7 @@ export function useUnreadCounts() {
   useEffect(() => {
     loadNotifs(); loadMessages();
     if (!me) return;
-    const ch = supabase.channel(`unread-${me}`)
+    const ch = supabase.channel(`unread-${me}-${Math.random().toString(36).slice(2, 7)}`)
       .on("postgres_changes" as any, { event: "*", schema: "public", table: "drop_notifications", filter: `recipient_id=eq.${me}` }, loadNotifs)
       .on("postgres_changes" as any, { event: "INSERT", schema: "public", table: "messages" }, loadMessages)
       .on("postgres_changes" as any, { event: "UPDATE", schema: "public", table: "conversation_participants", filter: `profile_id=eq.${me}` }, loadMessages)

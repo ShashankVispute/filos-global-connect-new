@@ -106,7 +106,7 @@ const Post = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <Header title="Explore" showNotifications={false} showMessages={false} showGlobal={false} />
+      <Header title="Explore" showNotifications={false} showThoughts={false} showGlobal={false} />
 
       <div className="flex-1 overflow-y-auto pb-20 px-2 pt-2">
         {/* Masonry grid */}

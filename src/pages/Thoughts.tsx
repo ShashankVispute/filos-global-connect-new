@@ -84,7 +84,7 @@ const mockThoughts: Thought[] = [
   }
 ];
 
-const Thoughts = () => {
+const Thoughts = ({ embedded = false }: { embedded?: boolean }) => {
   const { toast } = useToast();
   const { isKidsModeActive } = useKidsMode();
   const [newThought, setNewThought] = useState("");
@@ -187,7 +187,7 @@ const Thoughts = () => {
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
-      <Header title="Thoughts" showNotifications={false} showMessages={false} showGlobal={false} />
+      {!embedded && <Header title="Thoughts" showNotifications={false} showThoughts={false} showGlobal={false} />}
       
       <div className="px-4 py-6 pb-20 max-w-2xl mx-auto">
         {/* Compose Thought */}

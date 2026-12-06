@@ -40,9 +40,10 @@ type ListTab = "chats" | "followers" | "following";
 interface ChatModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  embedded?: boolean;
 }
 
-const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
+const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => {
   const { toast } = useToast();
   const { isKidsModeActive } = useKidsMode();
   const {
@@ -245,7 +246,16 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
   // ═══════════════════════════════════════════════════════════
   if (selectedConvId === AI_FRIEND_ID) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={embedded ? true : open}
+        onOpenChange={(val) => {
+          if (embedded) {
+            if (!val) setSelectedConvId(null);
+          } else {
+            onOpenChange(val);
+          }
+        }}
+      >
         <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
           <DialogTitle className="sr-only">Aria — Your AI Friend</DialogTitle>
           <DialogDescription className="sr-only">Chat with Aria, your virtual AI companion.</DialogDescription>
@@ -271,7 +281,16 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     const replyMsg = replyingTo ? messages.find(m => m.id === replyingTo) : null;
 
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={embedded ? true : open}
+        onOpenChange={(val) => {
+          if (embedded) {
+            if (!val) setSelectedConvId(null);
+          } else {
+            onOpenChange(val);
+          }
+        }}
+      >
         <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
           <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-right-4 duration-300">
 
@@ -549,26 +568,28 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
       ? filteredFollowers
       : filteredFollowing;
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
-        <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-left-4 duration-300">
-
-          {/* ── Header ── */}
-          <DialogHeader className="px-4 py-3 border-b border-border bg-background/95 backdrop-blur">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close messages">
-                <ArrowLeft size={20} />
-              </Button>
-              <div className="flex-1">
-                <DialogTitle>Messages</DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Lock size={10} className="text-emerald-500" />
-                  End-to-end encrypted
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
+  const listContent = (
+    <div className={cn(
+      "w-full bg-background flex flex-col",
+      embedded ? "min-h-screen pb-20 max-w-md mx-auto" : "h-full animate-in slide-in-from-left-4 duration-300"
+    )}>
+      {/* ── Header ── */}
+      <div className="px-4 py-3 border-b border-border bg-background/95 backdrop-blur sticky top-0 z-10">
+        <div className="flex items-center gap-2">
+          {!embedded && (
+            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close messages">
+              <ArrowLeft size={20} />
+            </Button>
+          )}
+          <div className="flex-1">
+            <h2 className="text-lg font-semibold leading-none tracking-tight">Chats</h2>
+            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+              <Lock size={10} className="text-emerald-500" />
+              End-to-end encrypted
+            </p>
+          </div>
+        </div>
+      </div>
 
           <div className="space-y-3 p-4 flex-1 overflow-hidden flex flex-col">
             {/* ── Tab switcher ── */}
@@ -727,6 +748,18 @@ const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
             </div>
           </div>
         </div>
+  );
+
+  if (embedded) {
+    return listContent;
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
+        <DialogTitle className="sr-only">Chats</DialogTitle>
+        <DialogDescription className="sr-only">Your conversations, followers, and following.</DialogDescription>
+        {listContent}
       </DialogContent>
     </Dialog>
   );

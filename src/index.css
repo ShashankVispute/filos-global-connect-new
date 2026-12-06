@@ -126,7 +126,14 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+    --gradient-subtle: linear-gradient(180deg, hsl(222.2 84% 4.9%), hsl(222.2 47% 8%));
   }
+}
+
+.dark .glass {
+  backdrop-filter: blur(16px) saturate(180%);
+  background-color: hsl(222.2 84% 6% / 0.8);
+  border-color: hsl(217.2 32.6% 17.5% / 0.6);
 }
 
 @layer base {
@@ -275,5 +282,24 @@ All colors MUST be HSL.
 
   .animate-pop-in {
     animation: pop-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes float-reaction {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.5);
+    }
+    15% {
+      opacity: 1;
+      transform: translateY(-20px) scale(1.25);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-160px) scale(0.95);
+    }
+  }
+
+  .animate-float-reaction {
+    animation: float-reaction 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 }
