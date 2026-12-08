@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { X, ChevronLeft, ChevronRight, Pause, Play, Trash2 } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Pause, Play, Trash2, Music2, Volume2, VolumeX, MapPin } from "lucide-react";
+import { getStoryFontClass, getStoryTextStyles } from "@/components/home/storyOverlays";
 import { cn } from "@/lib/utils";
 import { useStories } from "@/contexts/StoriesContext";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
   const [currentStoryIndex, setCurrentStoryIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const storyAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // ── Derived values ────────────────────────────────────────
   const allUsers = viewOwnStories
@@ -92,7 +95,11 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
   useEffect(() => {
     if (!open || isPaused || !currentStory) return;
     setProgress(0);
-    const duration = currentStory.mediaType === 'video' ? 30000 : 5000;
+    const duration = currentStory.mediaType === 'video'
+      ? 30000
+      : currentStory.musicPreviewUrl && currentStory.musicDurationSeconds
+        ? currentStory.musicDurationSeconds * 1000
+        : 5000;
     const interval = 50;
     const increment = (interval / duration) * 100;
 
@@ -107,7 +114,51 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
     }, interval);
 
     return () => clearInterval(timer);
-  }, [currentStoryIndex, currentUserIndex, open, isPaused, currentStory?.mediaType]);
+  }, [currentStoryIndex, currentUserIndex, open, isPaused, currentStory?.mediaType, currentStory?.musicPreviewUrl, currentStory?.musicDurationSeconds]);
+
+  // Play attached story music preview from chosen start time & duration
+  useEffect(() => {
+    if (storyAudioRef.current) {
+      storyAudioRef.current.pause();
+      storyAudioRef.current = null;
+    }
+    if (!open || !currentStory?.musicPreviewUrl) return;
+
+    const startSec = Math.max(0, currentStory.musicStartSeconds ?? 0);
+    const clipSec = Math.max(5, currentStory.musicDurationSeconds ?? 15);
+    const endSec = Math.min(30, startSec + clipSec);
+
+    const audio = new Audio(currentStory.musicPreviewUrl);
+    audio.volume = 0.65;
+    audio.muted = isMuted;
+    audio.onloadedmetadata = () => {
+      if (startSec > 0 && startSec < (audio.duration || 30)) {
+        audio.currentTime = startSec;
+      }
+    };
+    audio.ontimeupdate = () => {
+      if (audio.currentTime >= endSec) {
+        audio.currentTime = startSec;
+      }
+    };
+    storyAudioRef.current = audio;
+    if (!isPaused) {
+      audio.play().catch(() => {});
+    }
+
+    return () => {
+      audio.pause();
+      storyAudioRef.current = null;
+    };
+  }, [open, currentStory?.id, currentStory?.musicPreviewUrl, currentStory?.musicStartSeconds, currentStory?.musicDurationSeconds]);
+
+  useEffect(() => {
+    const audio = storyAudioRef.current;
+    if (!audio) return;
+    audio.muted = isMuted;
+    if (isPaused) audio.pause();
+    else if (open) audio.play().catch(() => {});
+  }, [isPaused, isMuted, open]);
 
   // ── Helpers ───────────────────────────────────────────────
   const handleDelete = () => {
@@ -174,6 +225,15 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {currentStory.musicPreviewUrl && (
+                <button
+                  onClick={() => setIsMuted((m) => !m)}
+                  className="text-white hover:bg-white/20 p-2 rounded-full transition-colors"
+                  aria-label={isMuted ? "Unmute music" : "Mute music"}
+                >
+                  {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
+              )}
               <button
                 onClick={() => setIsPaused(!isPaused)}
                 className="text-white hover:bg-white/20 p-2 rounded-full transition-colors"
@@ -219,11 +279,87 @@ const StoryViewer = ({ open, onOpenChange, userId, viewOwnStories = false }: Sto
             />
           )}
 
+          {/* Story Overlays (Drawing, Text Stickers, Location Sticker) */}
+          {currentStory.overlays?.drawingDataUrl && (
+            <img
+              src={currentStory.overlays.drawingDataUrl}
+              alt=""
+              className="pointer-events-none absolute inset-0 w-full h-full object-contain z-[15]"
+            />
+          )}
+
+          {currentStory.overlays?.texts?.map((item) => (
+            <div
+              key={item.id}
+              className={cn(
+                "pointer-events-none absolute z-[16] -translate-x-1/2 -translate-y-1/2 text-center max-w-[85%] break-words whitespace-pre-wrap",
+                getStoryFontClass(item.font)
+              )}
+              style={{
+                left: `${item.x}%`,
+                top: `${item.y}%`,
+                ...getStoryTextStyles(item),
+              }}
+            >
+              {item.text}
+            </div>
+          ))}
+
+          {currentStory.overlays?.location && (
+            <div
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 z-[16]"
+              style={{
+                left: `${currentStory.overlays.locationPos?.x ?? 50}%`,
+                top: `${currentStory.overlays.locationPos?.y ?? 20}%`,
+              }}
+            >
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl shadow-lg text-xs font-bold",
+                  currentStory.overlays.locationStyle === "dark"
+                    ? "bg-black/75 text-white border border-white/15 backdrop-blur-md"
+                    : currentStory.overlays.locationStyle === "gradient"
+                      ? "bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white"
+                      : "bg-white/95 text-slate-900"
+                )}
+              >
+                <MapPin
+                  size={13}
+                  className={currentStory.overlays.locationStyle === "light" || !currentStory.overlays.locationStyle ? "text-fuchsia-600 shrink-0" : "text-white shrink-0"}
+                />
+                <span>{currentStory.overlays.location}</span>
+              </div>
+            </div>
+          )}
+
           {/* Touch tap zones (left = prev, right = next) */}
           <div className="absolute inset-0 flex z-10">
             <button onClick={handlePrevious} className="flex-1 cursor-pointer" aria-label="Previous story" />
             <button onClick={handleNext} className="flex-1 cursor-pointer" aria-label="Next story" />
           </div>
+
+          {/* Floating Music Pill */}
+          {currentStory.musicTitle && (
+            <div
+              className="absolute -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none max-w-[85%]"
+              style={{
+                left: `${currentStory.overlays?.musicPos?.x ?? 50}%`,
+                top: `${currentStory.overlays?.musicPos?.y ?? 82}%`,
+              }}
+            >
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white max-w-full">
+                {currentStory.musicCover ? (
+                  <img src={currentStory.musicCover} alt="" className="w-5 h-5 rounded-full object-cover shrink-0" />
+                ) : (
+                  <Music2 size={13} className="shrink-0" />
+                )}
+                <span className="text-xs font-medium truncate">
+                  {currentStory.musicTitle}
+                  {currentStory.musicArtist ? ` · ${currentStory.musicArtist}` : ""}
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Chevron navigation */}
           {(currentStoryIndex > 0 || currentUserIndex > 0) && (

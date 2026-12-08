@@ -44,9 +44,8 @@ const MessagesModal = ({ open, onOpenChange }: MessagesModalProps) => {
             <MessageCircle size={20} />
             Messages
           </DialogTitle>
-          <DialogDescription className="flex items-center gap-1 text-xs">
-            <Lock size={10} className="text-emerald-500" />
-            End-to-end encrypted
+          <DialogDescription className="sr-only">
+            Your recent conversations
           </DialogDescription>
         </DialogHeader>
 

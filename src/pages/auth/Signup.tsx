@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '@/contexts/AuthContext';
-import { lovable } from '@/integrations/lovable/index';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Loader2, Mail, Lock, User, AtSign, Check, X } from 'lucide-react';
-import { getAuthErrorMessage, getOAuthRedirectUri } from '@/lib/auth';
+import { Eye, EyeOff, Loader2, Mail, Lock, User, AtSign, Check, X, ShieldCheck } from 'lucide-react';
+import { getAuthErrorMessage } from '@/lib/auth';
+import { Checkbox } from '@/components/ui/checkbox';
+import TermsModal from '@/components/auth/TermsModal';
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -20,6 +22,8 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
@@ -91,6 +95,11 @@ const Signup = () => {
       return;
     }
 
+    if (!agreedToTerms) {
+      toast.error('Please accept the Terms, Privacy & Permissions to create an account.');
+      return;
+    }
+
     setLoading(true);
     const { error } = await signUp(email, password, {
       full_name: fullName.trim(),
@@ -109,23 +118,26 @@ const Signup = () => {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!agreedToTerms) {
+      toast.error('Please accept the Terms, Privacy & Permissions before continuing.');
+      return;
+    }
     setGoogleLoading(true);
 
     try {
-      const result = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: getOAuthRedirectUri(),
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/complete-profile`,
+          queryParams: { access_type: 'offline', prompt: 'consent' },
+        },
       });
 
-      if (result.error) {
-        console.error('Google sign-in failed', result.error);
-        toast.error(getAuthErrorMessage(result.error, 'Google login failed.'));
-        return;
+      if (error) {
+        console.error('Google sign-in failed', error);
+        toast.error(getAuthErrorMessage(error, 'Google login failed.'));
       }
-
-      if (result.redirected) return;
-
-      toast.success('Welcome!');
-      navigate('/', { replace: true });
+      // On success, Supabase redirects the browser — no need to navigate manually
     } catch (error) {
       console.error('Google sign-in failed', error);
       toast.error('Google login failed. Try again later.');
@@ -261,10 +273,38 @@ const Signup = () => {
               )}
             </div>
 
+            <div className="rounded-xl border border-border/70 bg-secondary/35 p-3 space-y-2">
+              <div className="flex items-start gap-2.5">
+                <Checkbox
+                  id="agree-terms"
+                  checked={agreedToTerms}
+                  onCheckedChange={(v) => setAgreedToTerms(v === true)}
+                  className="mt-0.5"
+                />
+                <label htmlFor="agree-terms" className="text-xs leading-relaxed text-muted-foreground cursor-pointer">
+                  I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => setTermsOpen(true)}
+                    className="text-primary font-semibold hover:underline"
+                  >
+                    Terms, Privacy Policy &amp; Permissions
+                  </button>
+                  .
+                </label>
+              </div>
+              <p className="text-[11px] text-muted-foreground/85 pl-6 flex items-start gap-1.5">
+                <ShieldCheck size={13} className="text-primary shrink-0 mt-0.5" />
+                <span>
+                  Data used: name, username, email &amp; profile media. Camera, microphone, and GPS location are only requested when you use those features.
+                </span>
+              </p>
+            </div>
+
             <Button
               type="submit"
               className="w-full h-12 rounded-xl font-semibold text-sm"
-              disabled={loading || googleLoading || checkingUsername || usernameAvailable === false}
+              disabled={loading || googleLoading || checkingUsername || usernameAvailable === false || !agreedToTerms}
             >
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Create Account'}
             </Button>
@@ -278,6 +318,7 @@ const Signup = () => {
           </p>
         </div>
       </div>
+      <TermsModal open={termsOpen} onOpenChange={setTermsOpen} />
     </div>
   );
 };

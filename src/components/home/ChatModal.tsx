@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   ArrowLeft, Send, MoreVertical, Trash2, BellOff, Image as ImageIcon,
-  Mic, Search, Check, CheckCheck, Users, Lock, AlertCircle, Reply, X
+  Mic, Search, Check, CheckCheck, Users, AlertCircle, Reply, X
 } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,15 @@ interface ChatModalProps {
 }
 
 const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => {
+  const navigate = useNavigate();
   const { toast } = useToast();
+
+  const openProfile = (profileId?: string | null) => {
+    if (!profileId) return;
+    setSelectedConvId(null);
+    if (!embedded) onOpenChange(false);
+    navigate(`/creator/${profileId}`);
+  };
   const { isKidsModeActive } = useKidsMode();
   const {
     dbConversations, dbLoading, startConversationWith,
@@ -301,7 +310,12 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                 <Button variant="ghost" size="icon" onClick={() => setSelectedConvId(null)}>
                   <ArrowLeft size={20} />
                 </Button>
-                <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => !selectedConv.is_group && openProfile(selectedConv.otherUser?.id)}
+                  className={cn("relative shrink-0", !selectedConv.is_group && "cursor-pointer hover:opacity-90")}
+                  aria-label={!selectedConv.is_group ? `View ${displayName}'s profile` : undefined}
+                >
                   {selectedConv.is_group ? (
                     <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
                       <Users size={20} className="text-primary" />
@@ -313,17 +327,15 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                       {isOnline && <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />}
                     </>
                   )}
-                </div>
+                </button>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <DialogTitle className="text-base">{displayName}</DialogTitle>
-                    {/* E2EE badge */}
-                    {isE2EE && (
-                      <span className="flex items-center gap-0.5 text-[10px] text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded-full font-medium">
-                        <Lock size={9} />
-                        E2EE
-                      </span>
-                    )}
+                    <DialogTitle
+                      onClick={() => !selectedConv.is_group && openProfile(selectedConv.otherUser?.id)}
+                      className={cn("text-base", !selectedConv.is_group && "cursor-pointer hover:underline")}
+                    >
+                      {displayName}
+                    </DialogTitle>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {selectedConv.is_group
@@ -357,14 +369,6 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
               <div className="px-4 py-2 border-b border-border">
                 <Input value={chatSearchQuery} onChange={(e) => setChatSearchQuery(e.target.value)}
                   placeholder="Search in conversation..." className="h-9" autoFocus />
-              </div>
-            )}
-
-            {/* ── E2EE notice (first time) ── */}
-            {isE2EE && messages.length === 0 && !msgsLoading && (
-              <div className="mx-4 mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
-                <Lock size={14} className="shrink-0" />
-                Messages in this chat are end-to-end encrypted. Only you and {displayName} can read them.
               </div>
             )}
 
@@ -509,7 +513,7 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                   value={messageInput}
                   onChange={(e) => setMessageInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={isE2EE ? "🔒 Send encrypted message..." : "Type a message..."}
+                  placeholder="Type a message..."
                   className="flex-1"
                   disabled={isSending}
                 />
@@ -583,40 +587,16 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
           )}
           <div className="flex-1">
             <h2 className="text-lg font-semibold leading-none tracking-tight">Chats</h2>
-            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-              <Lock size={10} className="text-emerald-500" />
-              End-to-end encrypted
-            </p>
           </div>
         </div>
       </div>
 
           <div className="space-y-3 p-4 flex-1 overflow-hidden flex flex-col">
-            {/* ── Tab switcher ── */}
-            <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1 flex-shrink-0">
-              {(["chats", "followers", "following"] as ListTab[]).map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setListTab(tab)}
-                  className={cn(
-                    "rounded-lg px-3 py-2 text-sm font-medium transition-colors capitalize",
-                    listTab === tab ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                  )}
-                >
-                  {tab === "chats"
-                    ? `Chats (${conversations.length})`
-                    : tab === "followers"
-                      ? `Followers (${followers.length})`
-                      : `Following (${following.length})`}
-                </button>
-              ))}
-            </div>
-
             {/* ── Search ── */}
             <div className="relative flex-shrink-0">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder={listTab === "chats" ? "Search conversations..." : "Search people..."}
+                placeholder="Search conversations..."
                 className="pl-10"
                 value={listQuery}
                 onChange={(e) => setListQuery(e.target.value)}
@@ -681,7 +661,17 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                         conv.unreadCount > 0 ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted"
                       )}
                     >
-                      <div className="relative">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          if (!conv.is_group && conv.otherUser?.id) {
+                            e.stopPropagation();
+                            openProfile(conv.otherUser.id);
+                          }
+                        }}
+                        className={cn("relative shrink-0", !conv.is_group && "cursor-pointer hover:opacity-90")}
+                        aria-label={!conv.is_group ? `View ${name}'s profile` : undefined}
+                      >
                         {conv.is_group ? (
                           <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
                             <Users size={20} className="text-primary" />
@@ -693,7 +683,7 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                             {isOnline && <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />}
                           </>
                         )}
-                      </div>
+                      </button>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                           <span className={cn("font-medium text-sm", conv.unreadCount > 0 ? "text-foreground" : "text-muted-foreground")}>
@@ -704,7 +694,6 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                           </span>
                         </div>
                         <div className="flex items-center gap-1">
-                          {isEncryptedLastMsg && <Lock size={9} className="text-emerald-500 flex-shrink-0" />}
                           <p className={cn("text-sm truncate", conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground")}>
                             {lastMsg?.sender_id === currentUserId && "You: "}
                             {lastText || "No messages yet"}

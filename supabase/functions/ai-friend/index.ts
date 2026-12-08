@@ -25,7 +25,14 @@ serve(async (req) => {
   }
 
   try {
-    const { messages } = await req.json();
+    const { messages, max_tokens } = await req.json();
+    const safeMessages = (Array.isArray(messages) ? messages : [])
+      .slice(-8)
+      .map((m: any) => ({
+        role: m?.role === "assistant" ? "assistant" : "user",
+        content: String(m?.content || "").slice(0, 600),
+      }));
+    const cappedTokens = Math.min(350, Math.max(64, Number(max_tokens) || 320));
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       return new Response(JSON.stringify({ error: "AI not configured" }), {
@@ -44,9 +51,10 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: "google/gemini-3-flash-preview",
+          max_tokens: cappedTokens,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
-            ...(Array.isArray(messages) ? messages : []),
+            ...safeMessages,
           ],
           stream: true,
         }),

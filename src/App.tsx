@@ -13,6 +13,7 @@ import CreatorProfile from "./pages/CreatorProfile";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
+import CompleteProfile from "./pages/auth/CompleteProfile";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import CreateDrop from "./pages/drops/CreateDrop";
@@ -78,6 +79,7 @@ const App = () => {
             {/* Auth routes (public) */}
             <Route path="/auth/login" element={<Login />} />
             <Route path="/auth/signup" element={<Signup />} />
+            <Route path="/auth/complete-profile" element={<CompleteProfile />} />
             <Route path="/auth/forgot-password" element={<ForgotPassword />} />
             <Route path="/auth/reset-password" element={<ResetPassword />} />
 

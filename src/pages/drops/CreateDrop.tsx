@@ -4,15 +4,29 @@ import {
   X, Music, Type, Smile, BarChart3, MapPin, Mic, Square, CalendarDays,
   ImagePlus, Loader2, Users, CircleDot, Globe, Lock, UserPlus,
   SwitchCamera, RotateCcw, Radio, Video, Camera, ArrowRight,
+  PenTool, Undo2, Trash2, Sparkles, Play, Pause,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import MusicSearchPicker from '@/components/common/MusicSearchPicker';
+import {
+  STORY_COLORS,
+  STORY_FONTS,
+  StoryFontKey,
+  StoryOverlays,
+  StoryTextBg,
+  StoryTextOverlay,
+  getStoryFontClass,
+  getStoryTextStyles,
+} from '@/components/home/storyOverlays';
 import {
   createDrop, uploadDropMedia, kindFromFile, getPosition,
   DROP_CATEGORIES, CHALLENGES, Sticker, Visibility, Contribute,
 } from '@/services/dropsApi';
 
 const STICKERS = ['🔥', '🎉', '💛', '😍', '🎶', '✨', '📍', 'LIVE!', 'VIBES', '🏆'];
-type Panel = null | 'music' | 'text' | 'stickers' | 'poll' | 'event' | 'location';
+type Panel = null | 'music' | 'text' | 'styledText' | 'draw' | 'stickers' | 'poll' | 'event' | 'location';
+const DROP_BRUSH_SIZES = [3, 6, 12];
+const formatDropSec = (s: number) => `0:${String(Math.max(0, Math.floor(s))).padStart(2, '0')}`;
 type CaptureMode = 'drop' | 'video' | 'live' | 'text';
 
 const VIS: { key: Visibility; label: string; sub: string; icon: any }[] = [
@@ -50,7 +64,42 @@ const CreateDrop = () => {
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
   const [category, setCategory] = useState('events');
-  const [music, setMusic] = useState({ title: '', artist: '' });
+  const [music, setMusic] = useState<{
+    title: string;
+    artist: string;
+    coverUrl?: string;
+    previewUrl?: string;
+    startSeconds: number;
+    durationSeconds: 15 | 30;
+  }>({ title: '', artist: '', startSeconds: 0, durationSeconds: 15 });
+  const [searchingDropSong, setSearchingDropSong] = useState(false);
+  const [dropMusicPlaying, setDropMusicPlaying] = useState(false);
+  const dropMusicAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Story-grade Draw + Styled Text + Location Search
+  const dropStageRef = useRef<HTMLDivElement>(null);
+  const dropDrawCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [strokes, setStrokes] = useState<{ color: string; size: number; points: { x: number; y: number }[] }[]>([]);
+  const [brushColor, setBrushColor] = useState('#ffffff');
+  const [brushSize, setBrushSize] = useState(6);
+  const isDrawingRef = useRef(false);
+
+  const [textOverlays, setTextOverlays] = useState<StoryTextOverlay[]>([]);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [draftText, setDraftText] = useState('');
+  const [draftFont, setDraftFont] = useState<StoryFontKey>('classic');
+  const [draftColor, setDraftColor] = useState('#ffffff');
+  const [draftBg, setDraftBg] = useState<StoryTextBg>('none');
+  const [draftSize, setDraftSize] = useState(26);
+  const [draftAlign, setDraftAlign] = useState<'left' | 'center' | 'right'>('center');
+  const draggingItemRef = useRef<{ kind: 'text' | 'sticker' | 'loc' | 'music' | 'poll' | 'event'; id?: string; idx?: number; moved: boolean } | null>(null);
+
+  const [locResults, setLocResults] = useState<string[]>([]);
+  const [searchingLoc, setSearchingLoc] = useState(false);
+  const [locPos, setLocPos] = useState({ x: 35, y: 24 });
+  const [musicPos, setMusicPos] = useState({ x: 35, y: 32 });
+  const [pollPos, setPollPos] = useState({ x: 50, y: 62 });
+  const [eventPos, setEventPos] = useState({ x: 35, y: 40 });
   const [stickers, setStickers] = useState<Sticker[]>([]);
   const [poll, setPoll] = useState({ question: '', options: ['', ''] });
   const [event, setEvent] = useState({ name: '', date: '', venue: '' });
@@ -70,6 +119,75 @@ const CreateDrop = () => {
     streamRef.current = null;
     setCameraReady(false);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (dropMusicAudioRef.current) {
+        dropMusicAudioRef.current.pause();
+        dropMusicAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  // Auto-suggest location after 3+ characters
+  useEffect(() => {
+    if (panel !== 'location' || loc.name.trim().length < 3) {
+      setLocResults([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearchingLoc(true);
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(loc.name.trim())}&limit=6`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error('Location search failed');
+        const data = await res.json();
+        const places = (data || [])
+          .map((x: any) => String(x.display_name || '').split(',').slice(0, 2).join(', ').trim())
+          .filter(Boolean);
+        setLocResults(Array.from(new Set(places)) as string[]);
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') setLocResults([]);
+      } finally {
+        if (!controller.signal.aborted) setSearchingLoc(false);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [panel, loc.name]);
+
+  useEffect(() => {
+    const canvas = dropDrawCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height && (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height))) {
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const s of strokes) {
+      if (!s.points.length) continue;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.size;
+      ctx.beginPath();
+      ctx.moveTo(s.points[0].x * canvas.width, s.points[0].y * canvas.height);
+      for (let i = 1; i < s.points.length; i++) {
+        ctx.lineTo(s.points[i].x * canvas.width, s.points[i].y * canvas.height);
+      }
+      if (s.points.length === 1) ctx.lineTo(s.points[0].x * canvas.width + 0.1, s.points[0].y * canvas.height + 0.1);
+      ctx.stroke();
+    }
+  }, [strokes, panel, step]);
 
   const startCamera = useCallback(async (face: 'user' | 'environment') => {
     stopCamera();
@@ -249,6 +367,20 @@ const CreateDrop = () => {
         poll.question.trim() && poll.options.filter((o) => o.trim()).length >= 2
           ? { question: poll.question.trim(), options: poll.options.map((o) => o.trim()).filter(Boolean) }
           : null;
+      const drawingDataUrl = strokes.length > 0 && dropDrawCanvasRef.current ? dropDrawCanvasRef.current.toDataURL('image/png') : null;
+      const hasOverlays = textOverlays.length > 0 || !!drawingDataUrl || !!loc.name || !!music.title || !!cleanPoll || !!event.name;
+      const overlays: StoryOverlays | null = hasOverlays
+        ? {
+            texts: textOverlays.length ? textOverlays : undefined,
+            location: loc.name || undefined,
+            locationPos: loc.name ? locPos : undefined,
+            musicPos: music.title ? musicPos : undefined,
+            pollPos: cleanPoll ? pollPos : undefined,
+            eventPos: event.name ? eventPos : undefined,
+            drawingDataUrl: drawingDataUrl || undefined,
+          }
+        : null;
+
       const drop = await createDrop(
         {
           title: title.trim().slice(0, 80),
@@ -262,11 +394,16 @@ const CreateDrop = () => {
           lng: loc.lng ?? null,
           music_title: music.title || null,
           music_artist: music.artist || null,
+          music_cover: music.coverUrl || null,
+          music_preview_url: music.previewUrl || null,
+          music_start_seconds: music.title ? music.startSeconds : 0,
+          music_duration_seconds: music.title ? music.durationSeconds : 15,
+          overlays,
           stickers,
           poll: cleanPoll,
           challenge: challenge || null,
           event_info: event.name || event.date || event.venue ? event : null,
-        },
+        } as any,
         mediaUrl || caption.trim()
           ? { kind, media_url: mediaUrl, text_content: caption.trim() || undefined }
           : undefined
@@ -363,10 +500,35 @@ const CreateDrop = () => {
       <Icon size={18} />
     </button>
   );
-  const input = 'w-full p-2.5 rounded-lg bg-background/90 text-foreground text-sm border border-border';
+  const input = 'w-full p-2.5 rounded-xl bg-white/10 text-white placeholder:text-white/50 text-sm border border-white/15 outline-none focus:border-white/40';
 
   return (
-    <div className="fixed inset-0 bg-black text-white overflow-hidden">
+    <div
+      className="fixed inset-0 bg-black text-white select-none overflow-hidden"
+      onPointerMove={(e) => {
+        const drag = draggingItemRef.current;
+        const stage = dropStageRef.current;
+        if (!drag || !stage) return;
+        const rect = stage.getBoundingClientRect();
+        const nx = Math.min(90, Math.max(10, ((e.clientX - rect.left) / rect.width) * 100));
+        const ny = Math.min(85, Math.max(12, ((e.clientY - rect.top) / rect.height) * 100));
+        drag.moved = true;
+        if (drag.kind === 'text' && drag.id) {
+          setTextOverlays((prev) => prev.map((t) => (t.id === drag.id ? { ...t, x: nx, y: ny } : t)));
+        } else if (drag.kind === 'sticker' && drag.idx !== undefined) {
+          setStickers((prev) => prev.map((s, j) => (j === drag.idx ? { ...s, x: nx, y: ny } : s)));
+        } else if (drag.kind === 'loc') {
+          setLocPos({ x: nx, y: ny });
+        } else if (drag.kind === 'music') {
+          setMusicPos({ x: nx, y: ny });
+        } else if (drag.kind === 'poll') {
+          setPollPos({ x: nx, y: ny });
+        } else if (drag.kind === 'event') {
+          setEventPos({ x: nx, y: ny });
+        }
+      }}
+      onPointerUp={() => { draggingItemRef.current = null; }}
+    >
       {/* Live Camera Feed OR Captured Preview OR Text Gradient */}
       {preview ? (
         file?.type.startsWith('video') ? (
@@ -419,20 +581,140 @@ const CreateDrop = () => {
         </div>
       )}
 
-      {/* Placed Stickers */}
-      {stickers.map((s, i) => (
-        <button
-          key={i}
-          onClick={() => setStickers(stickers.filter((_, j) => j !== i))}
-          style={{ left: `${s.x}%`, top: `${s.y}%` }}
-          className="absolute z-10 text-3xl font-black drop-shadow-lg"
-          title="Tap to remove"
-        >
-          {s.text}
-        </button>
-      ))}
+      <div ref={dropStageRef} className="relative z-10 flex flex-col h-full max-w-md mx-auto p-4">
+        {/* Movable Overlays Layer inside the centered 9:16 stage */}
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {stickers.map((s, i) => (
+            <div
+              key={i}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                draggingItemRef.current = { kind: 'sticker', idx: i, moved: false };
+              }}
+              style={{ left: `${s.x}%`, top: `${s.y}%` }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 group cursor-grab active:cursor-grabbing touch-none"
+            >
+              <span className="text-3xl font-black drop-shadow-lg block">{s.text}</span>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setStickers(stickers.filter((_, j) => j !== i)); }}
+                className="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-black/75 text-white text-[10px] flex items-center justify-center opacity-80 hover:opacity-100"
+                aria-label="Remove sticker"
+              >
+                ×
+              </button>
+            </div>
+          ))}
 
-      <div className="relative z-10 flex flex-col h-full max-w-md mx-auto p-4">
+          {textOverlays.map((item) => (
+            <div
+              key={item.id}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                draggingItemRef.current = { kind: 'text', id: item.id, moved: false };
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (draggingItemRef.current?.moved) return;
+                setEditingTextId(item.id);
+                setDraftText(item.text);
+                setDraftFont(item.font);
+                setDraftColor(item.color);
+                setDraftBg(item.bg);
+                setDraftSize(item.size);
+                setDraftAlign(item.align || 'center');
+                setPanel('styledText');
+              }}
+              className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 max-w-[85%] break-words whitespace-pre-wrap cursor-grab active:cursor-grabbing touch-none ${
+                item.align === 'left' ? 'text-left' : item.align === 'right' ? 'text-right' : 'text-center'
+              } ${getStoryFontClass(item.font)}`}
+              style={{ left: `${item.x}%`, top: `${item.y}%`, ...getStoryTextStyles(item) }}
+            >
+              {item.text}
+            </div>
+          ))}
+
+          {loc.name && (
+            <button
+              type="button"
+              onPointerDown={(e) => { e.stopPropagation(); draggingItemRef.current = { kind: 'loc', moved: false }; }}
+              onClick={(e) => { e.stopPropagation(); if (!draggingItemRef.current?.moved) setPanel('location'); }}
+              style={{ left: `${locPos.x}%`, top: `${locPos.y}%` }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/45 backdrop-blur-md border border-white/20 text-white shadow-lg text-xs font-bold cursor-grab active:cursor-grabbing touch-none"
+            >
+              <MapPin size={13} className="text-fuchsia-400 shrink-0" />
+              <span>{loc.name}</span>
+            </button>
+          )}
+
+          {music.title && (
+            <button
+              type="button"
+              onPointerDown={(e) => { e.stopPropagation(); draggingItemRef.current = { kind: 'music', moved: false }; }}
+              onClick={(e) => { e.stopPropagation(); if (!draggingItemRef.current?.moved) setPanel('music'); }}
+              style={{ left: `${musicPos.x}%`, top: `${musicPos.y}%` }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white shadow-lg text-xs font-semibold cursor-grab active:cursor-grabbing touch-none max-w-[80%]"
+            >
+              {music.coverUrl ? <img src={music.coverUrl} alt="" className="w-4 h-4 rounded-full object-cover shrink-0" /> : <Music size={12} />}
+              <span className="truncate">{music.title}{music.artist ? ` · ${music.artist}` : ''}</span>
+            </button>
+          )}
+
+          {event.name && (
+            <button
+              type="button"
+              onPointerDown={(e) => { e.stopPropagation(); draggingItemRef.current = { kind: 'event', moved: false }; }}
+              onClick={(e) => { e.stopPropagation(); if (!draggingItemRef.current?.moved) setPanel('event'); }}
+              style={{ left: `${eventPos.x}%`, top: `${eventPos.y}%` }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/45 backdrop-blur-md border border-white/20 text-white shadow-lg text-xs font-bold cursor-grab active:cursor-grabbing touch-none"
+            >
+              <CalendarDays size={13} className="text-fuchsia-400 shrink-0" />
+              <span>{event.name}</span>
+            </button>
+          )}
+
+          {poll.question.trim() && (
+            <div
+              onPointerDown={(e) => { e.stopPropagation(); draggingItemRef.current = { kind: 'poll', moved: false }; }}
+              onClick={(e) => { e.stopPropagation(); if (!draggingItemRef.current?.moved) setPanel('poll'); }}
+              style={{ left: `${pollPos.x}%`, top: `${pollPos.y}%` }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-56 rounded-2xl bg-black/45 backdrop-blur-md border border-white/20 p-3 shadow-xl cursor-grab active:cursor-grabbing touch-none text-left space-y-1.5"
+            >
+              <p className="text-xs font-bold text-white leading-snug">{poll.question}</p>
+              {poll.options.filter((o) => o.trim()).map((opt, idx) => (
+                <div key={idx} className="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] text-white/90 truncate">
+                  {opt}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Draw Canvas Layer */}
+        <canvas
+          ref={dropDrawCanvasRef}
+          onPointerDown={(e) => {
+            if (panel !== 'draw') return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            isDrawingRef.current = true;
+            const r = e.currentTarget.getBoundingClientRect();
+            const pt = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+            setStrokes((prev) => [...prev, { color: brushColor, size: brushSize, points: [pt] }]);
+          }}
+          onPointerMove={(e) => {
+            if (!isDrawingRef.current || panel !== 'draw') return;
+            const r = e.currentTarget.getBoundingClientRect();
+            const pt = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+            setStrokes((prev) => {
+              if (!prev.length) return prev;
+              const last = prev[prev.length - 1];
+              return [...prev.slice(0, -1), { ...last, points: [...last.points, pt] }];
+            });
+          }}
+          onPointerUp={() => { isDrawingRef.current = false; }}
+          onPointerCancel={() => { isDrawingRef.current = false; }}
+          className={`absolute inset-0 w-full h-full ${panel === 'draw' ? 'z-30 cursor-crosshair touch-none' : 'z-[9] pointer-events-none'}`}
+        />
         {/* Top Bar */}
         <div className="flex justify-between items-center gap-2">
           <button
@@ -475,7 +757,7 @@ const CreateDrop = () => {
           </div>
         </div>
 
-        {/* Title & Attached Metadata */}
+        {/* Title */}
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -483,69 +765,268 @@ const CreateDrop = () => {
           maxLength={80}
           className="mt-14 bg-transparent text-3xl font-black text-white placeholder:text-white/60 outline-none drop-shadow"
         />
-        {loc.name && (
-          <p className="text-sm mt-1 flex items-center gap-1 drop-shadow">
-            <MapPin size={14} />
-            {loc.name}
-          </p>
-        )}
-        {music.title && (
-          <p className="text-sm mt-1 flex items-center gap-1 drop-shadow">
-            <Music size={14} />
-            {music.title}
-            {music.artist && ` · ${music.artist}`}
-          </p>
-        )}
-        {event.name && (
-          <p className="text-sm mt-1 flex items-center gap-1 drop-shadow">
-            <CalendarDays size={14} />
-            {event.name} {event.date}
-          </p>
-        )}
         {voice && <audio src={URL.createObjectURL(voice)} controls className="mt-2 h-8" />}
 
-        {/* Right Side Creative Tools */}
-        <div className="absolute right-4 top-24 flex flex-col gap-3">
-          {tool('music', Music, 'Music', !!music.title)}
-          {tool('text', Type, 'Caption', !!caption)}
-          {tool('stickers', Smile, 'Stickers', stickers.length > 0)}
-          {tool('poll', BarChart3, 'Poll', !!poll.question)}
-          {tool('location', MapPin, 'Location', !!loc.name)}
-          {tool('event', CalendarDays, 'Event', !!event.name)}
-          <button
-            onClick={toggleRecord}
-            aria-label="Voice note"
-            className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur ${
-              recording
-                ? 'bg-destructive animate-pulse'
-                : voice
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-black/40 text-white'
-            }`}
-          >
-            {recording ? <Square size={16} /> : <Mic size={18} />}
-          </button>
-        </div>
+        {/* Right Side Creative Tools (hidden while an edit panel is open so nothing overlaps) */}
+        {!panel && (
+          <div className="absolute right-4 top-20 z-25 flex flex-col gap-2.5">
+            {tool('styledText', Sparkles, 'Text Overlay', textOverlays.length > 0)}
+            {tool('draw', PenTool, 'Draw', strokes.length > 0)}
+            {tool('music', Music, 'Music', !!music.title)}
+            {tool('text', Type, 'Caption', !!caption)}
+            {tool('stickers', Smile, 'Stickers', stickers.length > 0)}
+            {tool('poll', BarChart3, 'Poll', !!poll.question)}
+            {tool('location', MapPin, 'Location', !!loc.name)}
+            {tool('event', CalendarDays, 'Event', !!event.name)}
+            <button
+              onClick={toggleRecord}
+              aria-label="Voice note"
+              className={`w-11 h-11 rounded-full flex items-center justify-center backdrop-blur ${
+                recording
+                  ? 'bg-destructive animate-pulse'
+                  : voice
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-black/40 text-white'
+              }`}
+            >
+              {recording ? <Square size={16} /> : <Mic size={18} />}
+            </button>
+          </div>
+        )}
 
         {/* Bottom Controls */}
-        <div className="mt-auto space-y-3">
+        <div className="mt-auto space-y-3 relative z-30">
           {panel && (
-            <div className="rounded-2xl bg-card text-card-foreground p-3 space-y-2 shadow-xl">
+            <div className="rounded-2xl bg-black/65 backdrop-blur-xl border border-white/15 text-white p-3.5 space-y-2.5 shadow-2xl">
+              {panel === 'draw' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold">Draw on Drop</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setStrokes((p) => p.slice(0, -1))}
+                        disabled={strokes.length === 0}
+                        className="px-2.5 py-1 rounded-lg bg-muted text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+                      >
+                        <Undo2 size={12} /> Undo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStrokes([])}
+                        disabled={strokes.length === 0}
+                        className="px-2.5 py-1 rounded-lg bg-muted text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+                      >
+                        <Trash2 size={12} /> Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPanel(null)}
+                        className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-bold"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {STORY_COLORS.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setBrushColor(c)}
+                          className={`w-5 h-5 rounded-full border-2 ${brushColor === c ? 'border-foreground scale-110' : 'border-transparent'}`}
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {DROP_BRUSH_SIZES.map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setBrushSize(sz)}
+                          className={`w-6 h-6 rounded-full flex items-center justify-center ${brushSize === sz ? 'bg-primary/20 ring-1 ring-primary' : 'bg-muted'}`}
+                        >
+                          <span className="rounded-full bg-foreground block" style={{ width: `${sz + 3}px`, height: `${sz + 3}px` }} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {panel === 'styledText' && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setDraftBg((b) => (b === 'none' ? 'solid' : b === 'solid' ? 'frosted' : 'none'))}
+                        className="px-2.5 py-1 rounded-lg bg-muted text-xs font-semibold"
+                      >
+                        Bg: {draftBg}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftAlign((a) => (a === 'center' ? 'left' : a === 'left' ? 'right' : 'center'))}
+                        className="px-2.5 py-1 rounded-lg bg-muted text-xs font-semibold capitalize"
+                      >
+                        {draftAlign}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {editingTextId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTextOverlays((p) => p.filter((t) => t.id !== editingTextId));
+                            setEditingTextId(null);
+                            setPanel(null);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-destructive/15 text-destructive text-xs font-semibold"
+                        >
+                          Delete
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = draftText.trim();
+                          if (trimmed) {
+                            if (editingTextId) {
+                              setTextOverlays((p) => p.map((t) => t.id === editingTextId ? { ...t, text: trimmed, font: draftFont, color: draftColor, bg: draftBg, size: draftSize, align: draftAlign } : t));
+                            } else {
+                              setTextOverlays((p) => [...p, { id: `${Date.now()}`, text: trimmed, font: draftFont, color: draftColor, bg: draftBg, size: draftSize, align: draftAlign, x: 50, y: 45 }]);
+                            }
+                          }
+                          setEditingTextId(null);
+                          setDraftText('');
+                          setPanel(null);
+                        }}
+                        className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-bold"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    className={input}
+                    placeholder="Add styled text sticker..."
+                    value={draftText}
+                    onChange={(e) => setDraftText(e.target.value)}
+                  />
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground">Size</span>
+                    <input type="range" min={16} max={44} value={draftSize} onChange={(e) => setDraftSize(Number(e.target.value))} className="flex-1 accent-primary" />
+                    <span className="text-[11px] font-mono w-8 text-right">{draftSize}px</span>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                    {STORY_FONTS.map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setDraftFont(f.key)}
+                        className={`px-2.5 py-1 rounded-full text-xs shrink-0 ${f.className} ${draftFont === f.key ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {STORY_COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setDraftColor(c)}
+                        className={`w-5 h-5 rounded-full border-2 ${draftColor === c ? 'border-foreground scale-110' : 'border-transparent'}`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {panel === 'music' && (
-                <>
-                  <input
-                    className={input}
-                    placeholder="Song title"
-                    value={music.title}
-                    onChange={(e) => setMusic({ ...music, title: e.target.value })}
+                music.title && !searchingDropSong ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      {music.coverUrl && <img src={music.coverUrl} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold truncate">{music.title}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{music.artist}</p>
+                      </div>
+                      {music.previewUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (dropMusicPlaying && dropMusicAudioRef.current) {
+                              dropMusicAudioRef.current.pause();
+                              setDropMusicPlaying(false);
+                              return;
+                            }
+                            if (dropMusicAudioRef.current) dropMusicAudioRef.current.pause();
+                            const a = new Audio(music.previewUrl);
+                            a.volume = 0.7;
+                            a.onloadedmetadata = () => { a.currentTime = music.startSeconds; };
+                            a.ontimeupdate = () => { if (a.currentTime >= music.startSeconds + music.durationSeconds) a.currentTime = music.startSeconds; };
+                            a.play().then(() => setDropMusicPlaying(true)).catch(() => {});
+                            dropMusicAudioRef.current = a;
+                          }}
+                          className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0"
+                        >
+                          {dropMusicPlaying ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([15, 30] as const).map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setMusic((m) => ({ ...m, durationSeconds: sec, startSeconds: sec === 30 ? 0 : Math.min(m.startSeconds, 15) }))}
+                          className={`py-1.5 rounded-lg text-xs font-semibold ${music.durationSeconds === sec ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}
+                        >
+                          {sec} seconds
+                        </button>
+                      ))}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <span>Start from</span>
+                        <span className="font-mono">{formatDropSec(music.startSeconds)} → {formatDropSec(music.startSeconds + music.durationSeconds)}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={30 - music.durationSeconds}
+                        value={music.startSeconds}
+                        disabled={music.durationSeconds === 30}
+                        onChange={(e) => setMusic((m) => ({ ...m, startSeconds: Number(e.target.value) }))}
+                        className="w-full accent-primary disabled:opacity-40"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setSearchingDropSong(true)} className="flex-1 py-1.5 rounded-lg bg-muted text-xs font-semibold">Change song</button>
+                      <button type="button" onClick={() => { setMusic({ title: '', artist: '', startSeconds: 0, durationSeconds: 15 }); setPanel(null); }} className="px-3 py-1.5 rounded-lg text-destructive text-xs font-semibold">Remove</button>
+                    </div>
+                  </div>
+                ) : (
+                  <MusicSearchPicker
+                    selectedTitle={music.title}
+                    selectedArtist={music.artist}
+                    onSelect={(track) => {
+                      setMusic({ title: track.title, artist: track.artist, coverUrl: track.coverUrl, previewUrl: track.previewUrl, startSeconds: 0, durationSeconds: 15 });
+                      setSearchingDropSong(false);
+                    }}
+                    onClear={() => {
+                      setMusic({ title: '', artist: '', startSeconds: 0, durationSeconds: 15 });
+                      setSearchingDropSong(false);
+                      setPanel(null);
+                    }}
+                    maxHeightClass="max-h-56"
                   />
-                  <input
-                    className={input}
-                    placeholder="Artist"
-                    value={music.artist}
-                    onChange={(e) => setMusic({ ...music, artist: e.target.value })}
-                  />
-                </>
+                )
               )}
               {panel === 'text' && (
                 <textarea
@@ -608,17 +1089,44 @@ const CreateDrop = () => {
                 </>
               )}
               {panel === 'location' && (
-                <>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold">Location</span>
+                    <button type="button" onClick={() => setPanel(null)} className="text-xs font-semibold text-primary">Done</button>
+                  </div>
                   <input
                     className={input}
-                    placeholder="Place name (e.g. Nashik)"
+                    placeholder="Type 3+ letters to see location suggestions..."
                     value={loc.name}
                     onChange={(e) => setLoc({ ...loc, name: e.target.value })}
                   />
-                  <button onClick={useGps} className="text-xs text-primary">
-                    {loc.lat ? '✓ GPS attached' : 'Use my current location'}
-                  </button>
-                </>
+                  {searchingLoc && <p className="text-[11px] text-muted-foreground">Searching places...</p>}
+                  {locResults.length > 0 && (
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {locResults.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => { setLoc({ ...loc, name: p }); setLocResults([]); setPanel(null); }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-muted text-xs flex items-center gap-1.5"
+                        >
+                          <MapPin size={12} className="text-primary shrink-0" />
+                          <span className="truncate">{p}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <button type="button" onClick={useGps} className="text-xs text-primary font-medium">
+                      {loc.lat ? '✓ GPS attached' : 'Use my current location'}
+                    </button>
+                    {loc.name && (
+                      <button type="button" onClick={() => { setLoc({ name: '' }); setPanel(null); }} className="text-xs text-destructive">
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
               {panel === 'event' && (
                 <>

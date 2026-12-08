@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getUserAffinity, scoreContentItem } from "@/services/recommendationEngine";
 
 export interface ClipAuthor {
   id: string;
@@ -21,6 +22,10 @@ export interface ClipItem {
   author: ClipAuthor;
   isLiked: boolean;
   isFollowing: boolean;
+  musicTitle?: string | null;
+  musicArtist?: string | null;
+  musicCover?: string | null;
+  musicPreviewUrl?: string | null;
 }
 
 export interface ClipComment {
@@ -38,6 +43,10 @@ export interface UploadClipInput {
   coverFile?: File;
   caption: string;
   hashtags: string[];
+  musicTitle?: string | null;
+  musicArtist?: string | null;
+  musicCover?: string | null;
+  musicPreviewUrl?: string | null;
   onProgress?: (percent: number) => void;
 }
 
@@ -175,7 +184,7 @@ const scoreClip = (clip: any, interests: string[]) => {
 export const clipsApi = {
   // Equivalent to POST /clips/upload
   async uploadClip(input: UploadClipInput): Promise<ClipItem> {
-    const { profileId, videoFile, coverFile, caption, hashtags, onProgress } = input;
+    const { profileId, videoFile, coverFile, caption, hashtags, musicTitle, musicArtist, musicCover, musicPreviewUrl, onProgress } = input;
 
     if (!videoFile.type.startsWith("video/")) {
       throw new Error("Please upload a valid video file");
@@ -210,8 +219,12 @@ export const clipsApi = {
         media_url: videoUrl,
         thumbnail_url: thumbnailUrl,
         tags: mergedTags,
+        music_title: musicTitle || null,
+        music_artist: musicArtist || null,
+        music_cover: musicCover || null,
+        music_preview_url: musicPreviewUrl || null,
       })
-      .select("id, profile_id, media_url, thumbnail_url, caption, tags, likes_count, comments_count, shares_count, created_at, profiles!posts_profile_id_fkey(*)")
+      .select("id, profile_id, media_url, thumbnail_url, caption, tags, likes_count, comments_count, shares_count, created_at, music_title, music_artist, music_cover, music_preview_url, profiles!posts_profile_id_fkey(*)")
       .single();
 
     if (error) throw error;
@@ -230,6 +243,10 @@ export const clipsApi = {
       author: toAuthor(data.profiles),
       isLiked: false,
       isFollowing: false,
+      musicTitle: data.music_title || null,
+      musicArtist: data.music_artist || null,
+      musicCover: data.music_cover || null,
+      musicPreviewUrl: data.music_preview_url || null,
     };
   },
 
@@ -237,33 +254,80 @@ export const clipsApi = {
   async getFeed(query: FeedQuery): Promise<ClipItem[]> {
     const { profileId, limit = 8, offset = 0, excludeClipIds = [] } = query;
 
-    const [interestsResult, blockedResult, likesResult, followsResult, postsResult] = await Promise.all([
+    const [interestsResult, blockedResult, likesResult, followsResult, profileResult, postsResult] = await Promise.all([
       sb.from("profile_interests").select("interest_key").eq("profile_id", profileId),
       sb.from("profile_blocks").select("blocked_profile_id").eq("blocker_profile_id", profileId),
       sb.from("clip_likes").select("clip_id").eq("profile_id", profileId),
       sb.from("profile_follows").select("following_profile_id").eq("follower_profile_id", profileId),
+      sb.from("profiles").select("gender").eq("id", profileId).maybeSingle(),
       sb
         .from("posts")
-        .select("id, profile_id, media_url, thumbnail_url, caption, tags, likes_count, comments_count, shares_count, created_at, profiles!posts_profile_id_fkey(*)")
+        .select("id, profile_id, media_url, thumbnail_url, caption, tags, likes_count, comments_count, shares_count, created_at, music_title, music_artist, music_cover, music_preview_url, profiles!posts_profile_id_fkey(*)")
         .eq("post_type", "clip")
         .order("created_at", { ascending: false })
-        .range(offset, offset + limit + 20),
+        .range(offset, offset + limit + 25),
     ]);
 
     if (postsResult.error) throw postsResult.error;
 
     const interests = (interestsResult.data || []).map((i: any) => String(i.interest_key || "").toLowerCase());
     const blockedIds = new Set((blockedResult.data || []).map((b: any) => b.blocked_profile_id));
-    const liked = new Set((likesResult.data || []).map((l: any) => l.clip_id));
-    const following = new Set((followsResult.data || []).map((f: any) => f.following_profile_id));
+    const liked = new Set<string>((likesResult.data || []).map((l: any) => l.clip_id));
+    const following = new Set<string>((followsResult.data || []).map((f: any) => f.following_profile_id));
     const excluded = new Set(excludeClipIds);
+    const affinity = getUserAffinity(profileId);
 
     const filtered = (postsResult.data || [])
       .filter((row: any) => !blockedIds.has(row.profile_id))
       .filter((row: any) => row.media_url)
       .filter((row: any) => !excluded.has(row.id));
 
-    filtered.sort((a: any, b: any) => scoreClip(b, interests) - scoreClip(a, interests));
+    const likedCreatorIds = new Set<string>(
+      filtered.filter((r: any) => liked.has(r.id)).map((r: any) => r.profile_id)
+    );
+
+    const ctx = {
+      profileId,
+      userGender: profileResult.data?.gender ?? null,
+      interests,
+      likedCreatorIds,
+      followingIds: following,
+      affinity,
+    };
+
+    filtered.sort((a: any, b: any) => {
+      const scoreB = scoreContentItem(
+        {
+          id: b.id,
+          profileId: b.profile_id,
+          caption: b.caption || "",
+          tags: b.tags || [],
+          likesCount: b.likes_count || 0,
+          commentsCount: b.comments_count || 0,
+          sharesCount: b.shares_count || 0,
+          createdAt: b.created_at,
+          authorGender: b.profiles?.gender ?? null,
+          musicTitle: b.music_title ?? null,
+        },
+        ctx
+      );
+      const scoreA = scoreContentItem(
+        {
+          id: a.id,
+          profileId: a.profile_id,
+          caption: a.caption || "",
+          tags: a.tags || [],
+          likesCount: a.likes_count || 0,
+          commentsCount: a.comments_count || 0,
+          sharesCount: a.shares_count || 0,
+          createdAt: a.created_at,
+          authorGender: a.profiles?.gender ?? null,
+          musicTitle: a.music_title ?? null,
+        },
+        ctx
+      );
+      return scoreB - scoreA;
+    });
 
     return filtered.slice(0, limit).map((row: any) => ({
       id: row.id,
@@ -279,6 +343,10 @@ export const clipsApi = {
       author: toAuthor(row.profiles),
       isLiked: liked.has(row.id),
       isFollowing: following.has(row.profile_id),
+      musicTitle: row.music_title || null,
+      musicArtist: row.music_artist || null,
+      musicCover: row.music_cover || null,
+      musicPreviewUrl: row.music_preview_url || null,
     }));
   },
 

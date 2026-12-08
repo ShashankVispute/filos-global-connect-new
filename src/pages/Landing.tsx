@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Radio, ShieldCheck, Camera, Clock, Sparkles, Lock } from "lucide-react";
+import { ArrowUpRight, Radio, ShieldCheck, Camera, Clock, Sparkles, Lock, HelpCircle, Info } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import TermsModal from "@/components/auth/TermsModal";
 import filosLogo from "@/assets/filos-logo.png";
 import personDancing from "@/assets/landing/person-dancing.jpg";
 import personLaughing from "@/assets/landing/person-laughing.jpg";
@@ -14,7 +16,7 @@ import featureLiveDrops from "@/assets/landing/feature-live-drops.jpg";
 import featureVerified from "@/assets/landing/feature-verified.jpg";
 import featurePostsClips from "@/assets/landing/feature-posts-clips.jpg";
 
-type NavSectionId = "hero" | "crossing" | "customize" | "explore" | "drops";
+type NavSectionId = "hero" | "crossing" | "customize" | "explore" | "drops" | "faqs";
 
 const NAV_ITEMS: { id: NavSectionId; label: string }[] = [
   { id: "hero", label: "Overview" },
@@ -22,6 +24,34 @@ const NAV_ITEMS: { id: NavSectionId; label: string }[] = [
   { id: "customize", label: "Customize" },
   { id: "explore", label: "Explore" },
   { id: "drops", label: "Live Drops" },
+  { id: "faqs", label: "FAQs" },
+];
+
+const LANDING_FAQS = [
+  {
+    q: "What is Filos Global Connect?",
+    a: "Filos is a social and creative space combining custom expressive profiles, 24-hour Stories (with music trimming, drawing, text fonts, and location stickers), short-video Clips, Live Drops, encrypted messaging, and concert memories.",
+  },
+  {
+    q: "What data and device permissions does Filos use?",
+    a: "We collect your name, username, and email (plus optional profile details you add). Camera, microphone, and GPS location are only requested when you actively use Stories, Clips, Live rooms, or nearby Live Drops.",
+  },
+  {
+    q: "How do Private and Public accounts work?",
+    a: "You can toggle your account between Public and Private anytime in Edit Profile or Settings → Privacy & Security. When set to Private, your posts, clips, thoughts, and stories are only accessible to your followers.",
+  },
+  {
+    q: "How does the For You feed & Clips algorithm work?",
+    a: "Posts and Clips are ranked using your likes, shares, genres/interests, and category watchtime—with strict safeguards that exclude political and religious profiling or bias.",
+  },
+  {
+    q: "What are the limits on AI Friend (Aria) and AI Fact-Check?",
+    a: "To keep AI features fast and fair for everyone, each account has a daily allowance of 5 AI Friend messages and 5 AI Fact-Checks per day with token caps.",
+  },
+  {
+    q: "What are Live Drops and Verified Stories?",
+    a: "Live Drops are shared, time-limited event spaces around real locations where attendees can contribute photos, videos, voice notes, and polls. Stories captured in-app at an active event receive a Verified badge.",
+  },
 ];
 
 /**
@@ -167,6 +197,7 @@ const DotWaveCanvas = () => {
 const Landing = () => {
   const [scrollY, setScrollY] = useState(0);
   const [activeSectionId, setActiveSectionId] = useState<NavSectionId>("hero");
+  const [termsOpen, setTermsOpen] = useState(false);
   const crossSectionRef = useRef<HTMLDivElement>(null);
   const [crossProgress, setCrossProgress] = useState(0.5);
 
@@ -687,6 +718,78 @@ const Landing = () => {
             </div>
           </div>
 
+          {/* About Filos & FAQs Section */}
+          <div id="faqs" className="scroll-mt-24 space-y-8 pt-4">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <p className="text-xs font-mono tracking-[0.25em] uppercase text-[#6D8F00]">
+                ABOUT FILOS &amp; FAQS
+              </p>
+              <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-[#0A0A0C]">
+                Everything about Filos
+              </h2>
+              <p className="text-sm sm:text-base text-black/70">
+                Built for real expression, safe communities, and transparent privacy—without political or religious feed bias.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-2xl bg-zinc-50 border border-black/10 p-5 space-y-2">
+                <Info className="w-5 h-5 text-[#6D8F00]" />
+                <h3 className="font-bold text-sm text-[#0A0A0C]">All-in-One Social</h3>
+                <p className="text-xs text-black/70 leading-relaxed">
+                  Posts, Thoughts, short-video Clips with audio &amp; downloads, 24h Stories, and Live Drops.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-zinc-50 border border-black/10 p-5 space-y-2">
+                <Lock className="w-5 h-5 text-[#6D8F00]" />
+                <h3 className="font-bold text-sm text-[#0A0A0C]">Private or Public</h3>
+                <p className="text-xs text-black/70 leading-relaxed">
+                  Switch between Public and Private profiles anytime; private content is restricted to followers.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-zinc-50 border border-black/10 p-5 space-y-2">
+                <Sparkles className="w-5 h-5 text-[#6D8F00]" />
+                <h3 className="font-bold text-sm text-[#0A0A0C]">AI Companion &amp; Checks</h3>
+                <p className="text-xs text-black/70 leading-relaxed">
+                  Chat with Aria and run AI post fact-checks (up to 5 requests/day each with token caps).
+                </p>
+              </div>
+              <div className="rounded-2xl bg-zinc-50 border border-black/10 p-5 space-y-2">
+                <ShieldCheck className="w-5 h-5 text-[#6D8F00]" />
+                <h3 className="font-bold text-sm text-[#0A0A0C]">Clear Permissions</h3>
+                <p className="text-xs text-black/70 leading-relaxed">
+                  Camera, mic, and GPS are only requested when you capture or tag.{" "}
+                  <button
+                    type="button"
+                    onClick={() => setTermsOpen(true)}
+                    className="underline font-semibold text-[#0A0A0C]"
+                  >
+                    Read full policy
+                  </button>
+                </p>
+              </div>
+            </div>
+
+            <div className="max-w-3xl mx-auto rounded-3xl bg-zinc-50 border border-black/10 p-5 sm:p-7">
+              <div className="flex items-center gap-2 mb-3">
+                <HelpCircle className="w-5 h-5 text-[#6D8F00]" />
+                <h3 className="text-lg font-black text-[#0A0A0C]">Frequently Asked Questions</h3>
+              </div>
+              <Accordion type="single" collapsible className="w-full">
+                {LANDING_FAQS.map((item, idx) => (
+                  <AccordionItem key={idx} value={`faq-${idx}`} className="border-black/10">
+                    <AccordionTrigger className="text-left text-sm font-bold text-[#0A0A0C] hover:no-underline">
+                      {item.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="text-xs sm:text-sm text-black/75 leading-relaxed">
+                      {item.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
+          </div>
+
           <div className="rounded-[2rem] bg-[#0A0A0C] text-white px-6 sm:px-12 py-12 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-2 text-center md:text-left">
               <p className="text-xs font-mono tracking-[0.25em] uppercase text-[#B4EB1E]">
@@ -715,9 +818,18 @@ const Landing = () => {
         </div>
       </section>
 
-      <footer className="bg-[#0A0A0C] text-white/50 py-8 text-center text-xs font-mono">
-        © {new Date().getFullYear()} FILOS GLOBAL CONNECT · CONNECT. EXPRESS. BELONG.
+      <footer className="bg-[#0A0A0C] text-white/60 py-8 px-4 text-center text-xs font-mono space-y-2">
+        <p>© {new Date().getFullYear()} FILOS GLOBAL CONNECT · CONNECT. EXPRESS. BELONG.</p>
+        <div className="flex items-center justify-center gap-4">
+          <button type="button" onClick={() => scrollToSection("faqs")} className="hover:text-white underline">
+            FAQs &amp; Website Info
+          </button>
+          <button type="button" onClick={() => setTermsOpen(true)} className="hover:text-white underline">
+            Terms, Privacy &amp; Permissions
+          </button>
+        </div>
       </footer>
+      <TermsModal open={termsOpen} onOpenChange={setTermsOpen} />
     </div>
   );
 };

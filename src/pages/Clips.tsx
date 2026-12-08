@@ -1,14 +1,16 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
   Heart, MessageCircle, Share, Volume2, VolumeX, Upload, MoreHorizontal,
-  Flag, Ban, UserPlus, UserMinus, Copy, Send, Play, Bookmark, Disc3,
-  Music2, Camera, Square, X, Gauge,
+  Flag, Ban, UserPlus, UserMinus, Copy, Send, Play, Pause, Bookmark, Disc3,
+  Music2, Camera, Square, X, Gauge, Download, ChevronUp, ChevronDown, EyeOff,
 } from "lucide-react";
+import MusicSearchPicker, { MusicTrack } from "@/components/common/MusicSearchPicker";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { isContentSafeForKids } from "@/utils/contentFilter";
 import { clipsApi, ClipComment, ClipItem } from "@/services/clipsApi";
+import { recordLikeAffinity, recordShareAffinity, recordWatchTime } from "@/services/recommendationEngine";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,6 +51,8 @@ const Clips = () => {
   const [uploadCoverFile, setUploadCoverFile] = useState<File | null>(null);
   const [uploadCaption, setUploadCaption] = useState("");
   const [uploadHashtags, setUploadHashtags] = useState("");
+  const [uploadMusic, setUploadMusic] = useState<MusicTrack | null>(null);
+  const [showClipMusicPicker, setShowClipMusicPicker] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [cameraMode, setCameraMode] = useState(false);
@@ -66,6 +70,12 @@ const Clips = () => {
 
   const [shareOpen, setShareOpen] = useState(false);
   const [shareClipId, setShareClipId] = useState<string>("");
+
+  const [songModalClip, setSongModalClip] = useState<ClipItem | null>(null);
+  const [songModalPlaying, setSongModalPlaying] = useState(false);
+  const songModalAudioRef = useRef<HTMLAudioElement | null>(null);
+  const clipAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [downloadingClipId, setDownloadingClipId] = useState<string | null>(null);
 
   const clips = useMemo(() => {
     let list = allClips;
@@ -322,6 +332,9 @@ const Clips = () => {
 
     try {
       await clipsApi.toggleLike(clipId, currentProfileId, target.isLiked);
+      if (!target.isLiked) {
+        recordLikeAffinity(currentProfileId, target.hashtags, target.caption, target.musicTitle);
+      }
     } catch {
       setAllClips((prev) => prev.map((clip) => (clip.id === clipId ? target : clip)));
       toast({ title: "Like failed", description: "Please try again.", variant: "destructive" });
@@ -426,6 +439,8 @@ const Clips = () => {
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: "Link copied!" });
+      const sharedClip = clips.find((c) => c.id === shareClipId) || allClips.find((c) => c.id === shareClipId);
+      if (sharedClip) recordShareAffinity(currentProfileId, sharedClip.hashtags, sharedClip.caption, sharedClip.musicTitle);
       setShareOpen(false);
       setAllClips((prev) =>
         prev.map((c) => (c.id === shareClipId ? { ...c, sharesCount: c.sharesCount + 1 } : c))
@@ -440,6 +455,8 @@ const Clips = () => {
     const url = `${window.location.origin}/clips/${shareClipId}`;
     try {
       await navigator.share({ title: "Check out this clip!", url });
+      const sharedClip = clips.find((c) => c.id === shareClipId) || allClips.find((c) => c.id === shareClipId);
+      if (sharedClip) recordShareAffinity(currentProfileId, sharedClip.hashtags, sharedClip.caption, sharedClip.musicTitle);
       setShareOpen(false);
       setAllClips((prev) =>
         prev.map((c) => (c.id === shareClipId ? { ...c, sharesCount: c.sharesCount + 1 } : c))
@@ -512,6 +529,10 @@ const Clips = () => {
         coverFile: uploadCoverFile || undefined,
         caption: uploadCaption,
         hashtags,
+        musicTitle: uploadMusic?.title || null,
+        musicArtist: uploadMusic?.artist || null,
+        musicCover: uploadMusic?.coverUrl || null,
+        musicPreviewUrl: uploadMusic?.previewUrl || null,
         onProgress: setUploadProgress,
       });
 
@@ -523,6 +544,8 @@ const Clips = () => {
       setUploadCoverFile(null);
       setUploadCaption("");
       setUploadHashtags("");
+      setUploadMusic(null);
+      setShowClipMusicPicker(false);
       toast({ title: "Clip uploaded!" });
     } catch (err: any) {
       toast({
@@ -533,6 +556,121 @@ const Clips = () => {
     } finally {
       setUploading(false);
     }
+  };
+
+  const scrollToIndex = useCallback((nextIdx: number) => {
+    const el = containerRef.current;
+    if (!el || nextIdx < 0 || nextIdx >= clips.length) return;
+    el.scrollTo({ top: nextIdx * el.clientHeight, behavior: "smooth" });
+  }, [clips.length]);
+
+  // Keyboard navigation (Up/Down, Space, M)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || uploadOpen || commentsOpen || shareOpen || songModalClip) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        scrollToIndex(currentIndex + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        scrollToIndex(currentIndex - 1);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        const v = videoRefs.current[currentIndex];
+        if (v) {
+          if (v.paused) { v.play().catch(() => {}); setIsPaused(false); }
+          else { v.pause(); setIsPaused(true); }
+        }
+      } else if (e.key.toLowerCase() === "m") {
+        setIsMuted((m) => !m);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentIndex, scrollToIndex, uploadOpen, commentsOpen, shareOpen, songModalClip]);
+
+  // Track watchtime per category/genre for recommendation engine
+  const currentClip = clips[currentIndex];
+  useEffect(() => {
+    if (!currentClip || isPaused || !currentProfileId) return;
+    const startedAt = Date.now();
+    return () => {
+      const elapsedSec = (Date.now() - startedAt) / 1000;
+      recordWatchTime(currentProfileId, currentClip.hashtags, currentClip.caption, elapsedSec, currentClip.musicTitle);
+    };
+  }, [currentClip?.id, isPaused, currentProfileId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync attached song audio preview with current unmuted playing clip
+  useEffect(() => {
+    if (clipAudioRef.current) {
+      clipAudioRef.current.pause();
+      clipAudioRef.current = null;
+    }
+    if (!currentClip?.musicPreviewUrl || isPaused || isMuted || songModalClip) return;
+    const audio = new Audio(currentClip.musicPreviewUrl);
+    audio.volume = 0.55;
+    audio.loop = true;
+    audio.play().catch(() => {});
+    clipAudioRef.current = audio;
+    return () => {
+      audio.pause();
+      clipAudioRef.current = null;
+    };
+  }, [currentClip?.id, currentClip?.musicPreviewUrl, isPaused, isMuted, songModalClip]);
+
+  // Cleanup song modal audio on close
+  useEffect(() => {
+    if (!songModalClip && songModalAudioRef.current) {
+      songModalAudioRef.current.pause();
+      songModalAudioRef.current = null;
+      setSongModalPlaying(false);
+    }
+  }, [songModalClip]);
+
+  const toggleSongModalPreview = () => {
+    if (!songModalClip?.musicPreviewUrl) return;
+    if (songModalPlaying && songModalAudioRef.current) {
+      songModalAudioRef.current.pause();
+      setSongModalPlaying(false);
+      return;
+    }
+    if (songModalAudioRef.current) songModalAudioRef.current.pause();
+    const audio = new Audio(songModalClip.musicPreviewUrl);
+    audio.volume = 0.7;
+    audio.onended = () => setSongModalPlaying(false);
+    audio.play().then(() => setSongModalPlaying(true)).catch(() => setSongModalPlaying(false));
+    songModalAudioRef.current = audio;
+  };
+
+  const handleDownloadClip = async (clip: ClipItem) => {
+    setMoreMenuClipId(null);
+    setDownloadingClipId(clip.id);
+    toast({ title: "Downloading clip..." });
+    try {
+      const res = await fetch(clip.videoUrl);
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `filos-clip-${clip.author.username}-${clip.id.slice(0, 6)}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast({ title: "Clip downloaded!" });
+    } catch {
+      window.open(clip.videoUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloadingClipId(null);
+    }
+  };
+
+  const handleNotInterested = (clipId: string) => {
+    setMoreMenuClipId(null);
+    setAllClips((prev) => prev.filter((c) => c.id !== clipId));
+    toast({ title: "Got it", description: "We'll show fewer clips like this." });
   };
 
   if (initialLoading) return <ClipsSkeleton />;
@@ -785,7 +923,29 @@ const Clips = () => {
                     <MoreHorizontal size={16} className="text-white" />
                   </button>
                   {moreMenuClipId === clip.id && (
-                    <div className="absolute right-12 bottom-0 flex flex-col gap-1 bg-black/90 border border-white/15 rounded-xl p-2 backdrop-blur-md min-w-[130px] shadow-xl">
+                    <div className="absolute right-12 bottom-0 flex flex-col gap-1 bg-black/90 border border-white/15 rounded-xl p-2 backdrop-blur-md min-w-[150px] shadow-xl">
+                      <button
+                        onClick={() => handleDownloadClip(clip)}
+                        disabled={downloadingClipId === clip.id}
+                        className="text-white text-xs flex items-center gap-2 px-3 py-2 hover:bg-white/10 rounded-lg transition-colors"
+                      >
+                        <Download size={12} /> {downloadingClipId === clip.id ? "Downloading..." : "Download"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setMoreMenuClipId(null);
+                          navigator.clipboard.writeText(`${window.location.origin}/clips/${clip.id}`).then(() => toast({ title: "Link copied!" }));
+                        }}
+                        className="text-white text-xs flex items-center gap-2 px-3 py-2 hover:bg-white/10 rounded-lg transition-colors"
+                      >
+                        <Copy size={12} /> Copy link
+                      </button>
+                      <button
+                        onClick={() => handleNotInterested(clip.id)}
+                        className="text-white text-xs flex items-center gap-2 px-3 py-2 hover:bg-white/10 rounded-lg transition-colors"
+                      >
+                        <EyeOff size={12} /> Not interested
+                      </button>
                       <button
                         onClick={() => handleReport(clip.id)}
                         className="text-white text-xs flex items-center gap-2 px-3 py-2 hover:bg-white/10 rounded-lg transition-colors"
@@ -802,16 +962,23 @@ const Clips = () => {
                   )}
                 </div>
 
-                {/* Spinning Vinyl / Sound Disc */}
-                <div
+                {/* Spinning Vinyl / Sound Disc (clickable to view song) */}
+                <button
+                  type="button"
+                  onClick={() => setSongModalClip(clip)}
+                  title="View sound"
                   className={cn(
-                    "w-10 h-10 rounded-full bg-gradient-to-tr from-zinc-900 to-zinc-700 border-2 border-white/30 flex items-center justify-center shadow-lg",
+                    "w-10 h-10 rounded-full bg-gradient-to-tr from-zinc-900 to-zinc-700 border-2 border-white/30 flex items-center justify-center shadow-lg overflow-hidden active:scale-90 transition-transform",
                     isCurrent && !isPaused && "animate-spin"
                   )}
                   style={{ animationDuration: "4s" }}
                 >
-                  <Disc3 size={18} className="text-white/90" />
-                </div>
+                  {clip.musicCover ? (
+                    <img src={clip.musicCover} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <Disc3 size={18} className="text-white/90" />
+                  )}
+                </button>
               </div>
 
               {/* Bottom Caption, Hashtags & Audio Info (above MobileNavigation) */}
@@ -845,10 +1012,18 @@ const Clips = () => {
                     ))}
                   </div>
                 )}
-                <div className="flex items-center gap-1.5 text-[11px] text-white/80 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSongModalClip(clip)}
+                  className="flex items-center gap-1.5 text-[11px] text-white/90 pt-0.5 hover:underline max-w-full text-left"
+                >
                   <Music2 size={12} className="shrink-0" />
-                  <span className="truncate">Original sound · @{clip.author.username}</span>
-                </div>
+                  <span className="truncate">
+                    {clip.musicTitle
+                      ? `${clip.musicTitle}${clip.musicArtist ? ` · ${clip.musicArtist}` : ""}`
+                      : `Original sound · @${clip.author.username}`}
+                  </span>
+                </button>
               </div>
 
               {/* Interactive Video Scrubber Bar */}
@@ -876,6 +1051,30 @@ const Clips = () => {
           );
         })}
       </div>
+
+      {/* Desktop Prev / Next Clip Arrows */}
+      {clips.length > 1 && (
+        <div className="hidden md:flex flex-col gap-2 fixed right-6 top-1/2 -translate-y-1/2 z-20">
+          <button
+            type="button"
+            onClick={() => scrollToIndex(currentIndex - 1)}
+            disabled={currentIndex === 0}
+            className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md disabled:opacity-30 transition-all"
+            aria-label="Previous clip"
+          >
+            <ChevronUp size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToIndex(currentIndex + 1)}
+            disabled={currentIndex >= clips.length - 1}
+            className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md disabled:opacity-30 transition-all"
+            aria-label="Next clip"
+          >
+            <ChevronDown size={20} />
+          </button>
+        </div>
+      )}
 
       {/* Upload / Record Clip Dialog */}
       <Dialog
@@ -963,6 +1162,54 @@ const Clips = () => {
               onChange={(e) => setUploadHashtags(e.target.value)}
               placeholder="#tech #fun"
             />
+            <div className="rounded-xl border border-border/60 p-2.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold flex items-center gap-1.5">
+                  <Music2 size={14} /> Add sound / music
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowClipMusicPicker((v) => !v)}
+                  className="text-xs font-semibold text-primary hover:opacity-80"
+                >
+                  {showClipMusicPicker ? "Close" : uploadMusic ? "Change" : "Choose song"}
+                </button>
+              </div>
+              {uploadMusic && (
+                <div className="flex items-center gap-2 p-1.5 rounded-lg bg-muted/60">
+                  {uploadMusic.coverUrl && (
+                    <img src={uploadMusic.coverUrl} alt="" className="w-8 h-8 rounded object-cover shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold truncate">{uploadMusic.title}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{uploadMusic.artist}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setUploadMusic(null)}
+                    className="p-1 text-muted-foreground hover:text-destructive"
+                    aria-label="Remove song"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
+              {showClipMusicPicker && (
+                <MusicSearchPicker
+                  selectedTitle={uploadMusic?.title}
+                  selectedArtist={uploadMusic?.artist}
+                  onSelect={(track) => {
+                    setUploadMusic(track);
+                    setShowClipMusicPicker(false);
+                  }}
+                  onClear={() => {
+                    setUploadMusic(null);
+                    setShowClipMusicPicker(false);
+                  }}
+                  maxHeightClass="max-h-44"
+                />
+              )}
+            </div>
             {uploading && <Progress value={uploadProgress} />}
             <Button
               onClick={uploadClip}
@@ -1070,7 +1317,106 @@ const Clips = () => {
                 </div>
               </button>
             )}
+
+            <button
+              onClick={() => {
+                const target = clips.find((c) => c.id === shareClipId) || allClips.find((c) => c.id === shareClipId);
+                if (target) {
+                  setShareOpen(false);
+                  handleDownloadClip(target);
+                }
+              }}
+              className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted/60 transition-colors text-left"
+            >
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                <Download size={18} className="text-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Download Clip</p>
+                <p className="text-xs text-muted-foreground">Save video to your device</p>
+              </div>
+            </button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Song / Audio Details Sheet (TikTok / Reels style) */}
+      <Dialog open={!!songModalClip} onOpenChange={(o) => { if (!o) setSongModalClip(null); }}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Music2 size={18} className="text-primary" />
+              <span>Clip Audio</span>
+            </DialogTitle>
+          </DialogHeader>
+          {songModalClip && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 rounded-2xl bg-secondary/50">
+                <div className="w-14 h-14 rounded-xl overflow-hidden bg-muted flex items-center justify-center shrink-0">
+                  {songModalClip.musicCover ? (
+                    <img src={songModalClip.musicCover} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <Disc3 size={24} className="text-muted-foreground" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold truncate">
+                    {songModalClip.musicTitle || `Original sound`}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {songModalClip.musicArtist || `@${songModalClip.author.username}`}
+                  </p>
+                </div>
+                {songModalClip.musicPreviewUrl && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    className="rounded-full shrink-0"
+                    onClick={toggleSongModalPreview}
+                    aria-label={songModalPlaying ? "Pause preview" : "Play preview"}
+                  >
+                    {songModalPlaying ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                {songModalClip.musicTitle && (
+                  <Button
+                    type="button"
+                    className="flex-1 rounded-xl"
+                    onClick={() => {
+                      setUploadMusic({
+                        id: songModalClip.id,
+                        title: songModalClip.musicTitle!,
+                        artist: songModalClip.musicArtist || "",
+                        coverUrl: songModalClip.musicCover || "",
+                        previewUrl: songModalClip.musicPreviewUrl || undefined,
+                      });
+                      setSongModalClip(null);
+                      setUploadOpen(true);
+                    }}
+                  >
+                    <Music2 size={15} className="mr-1.5" />
+                    Use this audio
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1 rounded-xl"
+                  onClick={() => {
+                    const pid = songModalClip.profileId;
+                    setSongModalClip(null);
+                    navigate(`/creator/${pid}`);
+                  }}
+                >
+                  View creator
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

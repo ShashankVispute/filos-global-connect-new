@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Share2, UserPlus, UserMinus } from "lucide-react";
+import { ArrowLeft, Share2, UserPlus, UserMinus, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clipsApi } from "@/services/clipsApi";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ interface CreatorProfileData {
   currently_listening_title: string | null;
   currently_listening_artist: string | null;
   currently_listening_cover: string | null;
+  is_private?: boolean;
 }
 
 const CreatorProfile = () => {
@@ -82,14 +83,14 @@ const CreatorProfile = () => {
         ? await supabase
             .from("profiles")
             .select(
-              "id, username, display_name, bio, avatar_url, age, birthday, gender, relationship_status, is_online, joined_at, currently_watching, currently_watching_cover, currently_listening_title, currently_listening_artist, currently_listening_cover"
+              "id, username, display_name, bio, avatar_url, age, birthday, gender, relationship_status, is_online, joined_at, currently_watching, currently_watching_cover, currently_listening_title, currently_listening_artist, currently_listening_cover, is_private"
             )
             .eq("id", profileId)
             .maybeSingle()
         : await supabase
             .from("profiles")
             .select(
-              "id, username, display_name, bio, avatar_url, age, birthday, gender, relationship_status, is_online, joined_at, currently_watching, currently_watching_cover, currently_listening_title, currently_listening_artist, currently_listening_cover"
+              "id, username, display_name, bio, avatar_url, age, birthday, gender, relationship_status, is_online, joined_at, currently_watching, currently_watching_cover, currently_listening_title, currently_listening_artist, currently_listening_cover, is_private"
             )
             .eq("username", String(username).toLowerCase())
             .maybeSingle();
@@ -176,10 +177,21 @@ const CreatorProfile = () => {
     if (!currentProfileId || !creator?.id || currentProfileId === creator.id) return;
 
     const previous = isFollowing;
-    setIsFollowing(!previous);
+    const nextFollowing = !previous;
+    setIsFollowing(nextFollowing);
     setFollowersCount((prev) => Math.max(0, prev + (previous ? -1 : 1)));
     try {
       await clipsApi.toggleFollow(currentProfileId, creator.id, previous);
+      if (nextFollowing) {
+        const { data: postRows } = await supabase
+          .from("posts")
+          .select("id, profile_id, post_type, media_url, thumbnail_url, caption, tags, likes_count, comments_count, shares_count, created_at")
+          .eq("profile_id", creator.id)
+          .order("created_at", { ascending: false });
+        setPosts((postRows || []) as UserPost[]);
+      } else if (creator.is_private) {
+        setPosts([]);
+      }
     } catch {
       setIsFollowing(previous);
       setFollowersCount((prev) => Math.max(0, prev + (previous ? 1 : -1)));
@@ -259,6 +271,7 @@ const CreatorProfile = () => {
       <div className="px-5 pb-1">
         <div className="flex items-center gap-2">
           <h1 className={`text-2xl font-black ${nameColor}`}>{creator.display_name}</h1>
+          {creator.is_private && <Lock size={16} className={subtitleColor} aria-label="Private account" />}
           {creator.is_online && <div className="w-3 h-3 rounded-full bg-green-400 border-2 border-white shadow-sm" />}
         </div>
         <p className={`text-xs font-semibold ${subtitleColor}`}>@{creator.username}</p>
@@ -314,15 +327,37 @@ const CreatorProfile = () => {
           </div>
         )}
 
-        <div className={`rounded-2xl ${themeConfig.cardStyle} p-3`}>
-          <StatusEditor status={status} onSave={() => undefined} readOnly />
-        </div>
+        {!creator.is_private || isFollowing || currentProfileId === creator.id ? (
+          <>
+            <div className={`rounded-2xl ${themeConfig.cardStyle} p-3`}>
+              <StatusEditor status={status} onSave={() => undefined} readOnly />
+            </div>
 
-        {creatorAsUserProfile && <ProfileCurrently profile={creatorAsUserProfile} interests={profileInterests} />}
+            {creatorAsUserProfile && <ProfileCurrently profile={creatorAsUserProfile} interests={profileInterests} />}
 
-        <div className={`${themeConfig.cardStyle} rounded-2xl overflow-hidden`}>
-          <ProfileContentTabs photos={photos} clips={clips} thoughts={thoughts} />
-        </div>
+            <div className={`${themeConfig.cardStyle} rounded-2xl overflow-hidden`}>
+              <ProfileContentTabs photos={photos} clips={clips} thoughts={thoughts} />
+            </div>
+          </>
+        ) : (
+          <div className={`rounded-2xl ${themeConfig.cardStyle} p-8 text-center space-y-3`}>
+            <div className="w-12 h-12 rounded-full bg-black/10 dark:bg-white/10 flex items-center justify-center mx-auto">
+              <Lock size={22} className={themeConfig.textColor} />
+            </div>
+            <div>
+              <h3 className={`text-sm font-bold ${themeConfig.textColor}`}>This account is private</h3>
+              <p className={`text-xs ${themeConfig.textColor} opacity-75 mt-1`}>
+                Follow @{creator.username} to see their posts, clips, thoughts, and stories.
+              </p>
+            </div>
+            {currentProfileId && (
+              <Button size="sm" onClick={toggleFollow} className="rounded-full px-5">
+                <UserPlus size={14} className="mr-1.5" />
+                Follow
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

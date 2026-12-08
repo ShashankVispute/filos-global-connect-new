@@ -22,6 +22,7 @@ export interface UserProfile {
   profile_mode?: 'expressive' | 'classic' | null;
   ui_theme?: 'light' | 'dark' | 'system' | null;
   website?: string | null;
+  is_private?: boolean;
 }
 
 export interface UserPost {

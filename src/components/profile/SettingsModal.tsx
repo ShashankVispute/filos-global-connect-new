@@ -1,12 +1,14 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Settings, Heart, Bookmark, Bell, Lock, HelpCircle, Info, Baby, Building2, Sparkles, Megaphone, LogOut, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppState } from "@/hooks/useAppState";
 import { useKidsMode } from "@/contexts/KidsModeContext";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
 
 interface SettingsModalProps {
   open: boolean;
@@ -15,14 +17,52 @@ interface SettingsModalProps {
 }
 
 const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalProps) => {
-  const [activeSection, setActiveSection] = useState<'main' | 'liked' | 'saved'>('main');
+  const [activeSection, setActiveSection] = useState<'main' | 'liked' | 'saved' | 'privacy'>('main');
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const { likedPosts, savedPosts } = useAppState();
   const { toggleKidsMode } = useKidsMode();
-  const { signOut } = useAuthContext();
+  const { signOut, user } = useAuthContext();
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open || !user?.id) return;
+    supabase
+      .from("profiles")
+      .select("is_private")
+      .or(`user_id.eq.${user.id},id.eq.${user.id}`)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setIsPrivate(!!(data as any).is_private);
+      });
+  }, [open, user?.id]);
+
+  const handleTogglePrivacy = async (next: boolean) => {
+    if (!user?.id) return;
+    setIsPrivate(next);
+    setSavingPrivacy(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ is_private: next } as any)
+        .or(`user_id.eq.${user.id},id.eq.${user.id}`);
+      if (error) throw error;
+      toast({
+        title: next ? "Account is now private" : "Account is now public",
+        description: next
+          ? "Only your followers can see your posts and stories."
+          : "Anyone can see your posts and stories.",
+      });
+    } catch {
+      setIsPrivate(!next);
+      toast({ title: "Could not update privacy", variant: "destructive" });
+    } finally {
+      setSavingPrivacy(false);
+    }
+  };
 
   const go = (path: string) => { onOpenChange(false); navigate(path); };
 
@@ -170,6 +210,36 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
       );
     }
 
+    if (activeSection === 'privacy') {
+      return (
+        <div className="space-y-4">
+          <button
+            onClick={() => setActiveSection('main')}
+            className="text-primary text-sm"
+          >
+            ← Back to Settings
+          </button>
+          <div className="p-4 rounded-xl border border-border/60 bg-muted/40 flex items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Lock size={16} className="text-purple-500" />
+                <h3 className="font-semibold text-sm">Private Account</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                When private, only your followers can view your posts, clips, thoughts, and stories.
+              </p>
+            </div>
+            <Switch
+              checked={isPrivate}
+              disabled={savingPrivacy}
+              onCheckedChange={handleTogglePrivacy}
+              aria-label="Private Account"
+            />
+          </div>
+        </div>
+      );
+    }
+
     if (activeSection === 'saved') {
       return (
         <div>
@@ -211,7 +281,7 @@ const SettingsModal = ({ open, onOpenChange, onEnterKidsMode }: SettingsModalPro
               onClick={() => {
                 if (option.action) {
                   option.action();
-                } else if (option.id === 'liked' || option.id === 'saved') {
+                } else if (option.id === 'liked' || option.id === 'saved' || option.id === 'privacy') {
                   setActiveSection(option.id);
                 }
               }}

@@ -10,11 +10,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import {
+  AI_FRIEND_MAX_CHARS,
+  AI_FRIEND_MAX_TOKENS,
+  DAILY_AI_LIMIT,
+  consumeAiQuota,
+  getAiQuotaStatus,
+} from "@/services/aiQuota";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const STORAGE_KEY = "filos:ai-friend:history";
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-friend`;
+const AI_SUPABASE_URL = import.meta.env.VITE_LOVABLE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL;
+const AI_SUPABASE_KEY = import.meta.env.VITE_LOVABLE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const CHAT_URL = `${AI_SUPABASE_URL}/functions/v1/ai-friend`;
 
 const GREETING: Msg = {
   role: "assistant",
@@ -41,8 +50,13 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const [remainingToday, setRemainingToday] = useState<number>(DAILY_AI_LIMIT);
   const endRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    getAiQuotaStatus("ai_friend").then((q) => setRemainingToday(q.remaining));
+  }, []);
 
   useEffect(() => {
     try {
@@ -52,12 +66,28 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
   }, [messages]);
 
   const send = async () => {
-    const text = input.trim();
+    const text = input.trim().slice(0, AI_FRIEND_MAX_CHARS);
     if (!text || isStreaming) return;
+
+    const quota = await consumeAiQuota("ai_friend", DAILY_AI_LIMIT);
+    setRemainingToday(quota.remaining);
+    if (!quota.allowed) {
+      toast({
+        title: "Daily limit reached",
+        description: `You can send up to ${DAILY_AI_LIMIT} AI Friend messages per day. Come back tomorrow!`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setInput("");
 
     const userMsg: Msg = { role: "user", content: text };
     const next = [...messages, userMsg];
+    const contextWindow = next.slice(-6).map((m) => ({
+      role: m.role,
+      content: m.content.slice(0, AI_FRIEND_MAX_CHARS),
+    }));
     setMessages(next);
     setIsStreaming(true);
     setIsTyping(true);
@@ -85,9 +115,9 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${AI_SUPABASE_KEY}`,
         },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({ messages: contextWindow, max_tokens: AI_FRIEND_MAX_TOKENS }),
         signal: controller.signal,
       });
 
@@ -168,7 +198,7 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
         <div className="flex-1 min-w-0">
           <p className="text-base font-semibold leading-tight">Aria</p>
           <p className="text-xs text-muted-foreground">
-            Your AI Friend · {isTyping ? "typing…" : "always online"}
+            Your AI Friend · {isTyping ? "typing…" : `${remainingToday}/${DAILY_AI_LIMIT} left today`}
           </p>
         </div>
         <DropdownMenu>
@@ -227,6 +257,7 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
         <div className="flex items-center gap-2">
           <Input
             value={input}
+            maxLength={AI_FRIEND_MAX_CHARS}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -234,21 +265,21 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
                 send();
               }
             }}
-            placeholder="Message Aria…"
-            disabled={isStreaming}
+            placeholder={remainingToday > 0 ? "Message Aria…" : "Daily limit reached (5/5)"}
+            disabled={isStreaming || remainingToday <= 0}
             className="flex-1"
           />
           <Button
             onClick={send}
             size="icon"
-            disabled={!input.trim() || isStreaming}
+            disabled={!input.trim() || isStreaming || remainingToday <= 0}
             className="bg-gradient-to-br from-primary to-purple-500 hover:opacity-90"
           >
             <Send size={18} />
           </Button>
         </div>
         <p className="text-[10px] text-muted-foreground mt-2 text-center">
-          Aria is an AI companion. Replies may not always be accurate.
+          Aria is an AI companion · {remainingToday}/{DAILY_AI_LIMIT} messages left today (max {AI_FRIEND_MAX_CHARS} chars).
         </p>
       </div>
     </div>

@@ -36,11 +36,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { post_id, text, media_url } = await req.json();
+    const { post_id, text, media_url, max_tokens } = await req.json();
     if (!post_id || typeof post_id !== "string") {
       return json({ error: "post_id required" }, 400);
     }
-    const content = (text || "").toString().slice(0, 4000);
+    const content = (text || "").toString().slice(0, 1500);
+    const cappedTokens = Math.min(320, Math.max(64, Number(max_tokens) || 280));
     if (!content.trim() && !media_url) {
       return json({ error: "no content to check" }, 400);
     }
@@ -55,6 +56,7 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
+        max_tokens: cappedTokens,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content: userMsg },

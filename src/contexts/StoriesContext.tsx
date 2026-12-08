@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { StoryOverlays } from '@/components/home/storyOverlays';
 
-interface StoryItem { id: string; image: string; mediaType: string; timestamp: Date; viewed: boolean; verification: string; reasons: string[]; eventDropId: string | null; visibility: string }
-export interface StoryOptions { capturedInApp?: boolean; eventDropId?: string | null; visibility?: 'everyone' | 'public' | 'private'; position?: { lat: number; lng: number } | null; hash?: string | null; audience?: string[] }
+interface StoryItem { id: string; image: string; mediaType: string; timestamp: Date; viewed: boolean; verification: string; reasons: string[]; eventDropId: string | null; visibility: string; musicTitle?: string | null; musicArtist?: string | null; musicCover?: string | null; musicPreviewUrl?: string | null; musicStartSeconds?: number; musicDurationSeconds?: number; overlays?: StoryOverlays | null }
+export interface StoryOptions { capturedInApp?: boolean; eventDropId?: string | null; visibility?: 'everyone' | 'public' | 'private'; position?: { lat: number; lng: number } | null; hash?: string | null; audience?: string[]; musicTitle?: string | null; musicArtist?: string | null; musicCover?: string | null; musicPreviewUrl?: string | null; musicStartSeconds?: number; musicDurationSeconds?: number; overlays?: StoryOverlays | null }
 interface UserStory { id: string; user: { username: string; avatar: string }; stories: StoryItem[]; hasViewed: boolean }
 
 interface StoriesContextType {
@@ -67,7 +68,7 @@ export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children })
     return () => { supabase.removeChannel(ch); };
   }, [me, load]);
 
-  const toItem = (s: any): StoryItem => ({ id: s.id, image: s.media_url, mediaType: s.media_type, timestamp: new Date(s.created_at), viewed: viewed.has(s.id), verification: s.verification_status, reasons: s.verification_reasons || [], eventDropId: s.event_drop_id, visibility: s.visibility });
+  const toItem = (s: any): StoryItem => ({ id: s.id, image: s.media_url, mediaType: s.media_type, timestamp: new Date(s.created_at), viewed: viewed.has(s.id), verification: s.verification_status, reasons: s.verification_reasons || [], eventDropId: s.event_drop_id, visibility: s.visibility, musicTitle: s.music_title || null, musicArtist: s.music_artist || null, musicCover: s.music_cover || null, musicPreviewUrl: s.music_preview_url || null, musicStartSeconds: s.music_start_seconds ?? 0, musicDurationSeconds: s.music_duration_seconds ?? 15, overlays: s.overlays || null });
 
   const myStories = rows.filter((s) => s.profile_id === me).map(toItem);
   const grouped: Record<string, any[]> = {};
@@ -105,6 +106,13 @@ export const StoriesProvider: React.FC<{ children: ReactNode }> = ({ children })
       captured_in_app: !!opts.capturedInApp, event_drop_id: opts.eventDropId || null,
       visibility: opts.visibility || 'everyone', lat: opts.position?.lat ?? null, lng: opts.position?.lng ?? null,
       media_hash: opts.hash || null,
+      music_title: opts.musicTitle || null,
+      music_artist: opts.musicArtist || null,
+      music_cover: opts.musicCover || null,
+      music_preview_url: opts.musicPreviewUrl || null,
+      music_start_seconds: opts.musicStartSeconds ?? 0,
+      music_duration_seconds: opts.musicDurationSeconds ?? 15,
+      overlays: opts.overlays || null,
     }).select('id').single();
     if (e2) throw e2;
     if (opts.audience?.length) {

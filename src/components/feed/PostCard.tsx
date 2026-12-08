@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Heart, MessageCircle, Share, MoreHorizontal, Play, Bookmark, Rocket, BarChart3 } from "lucide-react";
 import Tags from "@/components/common/Tags";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,7 @@ interface PostCardProps {
 }
 
 const PostCard = ({ post }: PostCardProps) => {
+  const navigate = useNavigate();
   const { updatePostLike, updatePostComment, updatePostShare, toggleSavePost, savedPosts } = useAppState();
   const { profileId } = useCurrentProfileId();
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -127,7 +129,11 @@ const PostCard = ({ post }: PostCardProps) => {
     <article className="bg-card rounded-2xl shadow-soft border border-border/50 overflow-hidden mb-6 hover-lift animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between p-4">
-        <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(`/profile/${encodeURIComponent(post.author.username)}`)}
+          className="flex items-center gap-3 text-left cursor-pointer"
+        >
           <div className="relative group">
             <img
               src={post.author.avatar}
@@ -154,7 +160,7 @@ const PostCard = ({ post }: PostCardProps) => {
               <p className="text-xs text-muted-foreground hover:text-foreground transition-colors">{post.content.location}</p>
             )}
           </div>
-        </div>
+        </button>
         <Popover>
           <PopoverTrigger asChild>
             <button className="p-2 hover:bg-secondary/50 rounded-xl transition-all duration-300 hover-lift group">

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getStoryFontClass, getStoryTextStyles } from '@/components/home/storyOverlays';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Sparkles, ArrowLeft, MapPin, Music, Plus, Heart, MessageCircle,
@@ -44,6 +45,40 @@ const DropDetail = () => {
   const [minimizing, setMinimizing] = useState(false);
   const [floatingEmojis, setFloatingEmojis] = useState<{ id: number; emoji: string; x: number }[]>([]);
   const [now, setNow] = useState(Date.now());
+  const [dropAudioPlaying, setDropAudioPlaying] = useState(false);
+  const dropAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (dropAudioRef.current) {
+        dropAudioRef.current.pause();
+        dropAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  const toggleDropMusic = () => {
+    if (!drop?.music_preview_url) return;
+    if (dropAudioPlaying && dropAudioRef.current) {
+      dropAudioRef.current.pause();
+      setDropAudioPlaying(false);
+      return;
+    }
+    if (dropAudioRef.current) dropAudioRef.current.pause();
+    const startSec = Math.max(0, drop.music_start_seconds ?? 0);
+    const clipSec = Math.max(5, drop.music_duration_seconds ?? 15);
+    const endSec = Math.min(30, startSec + clipSec);
+    const audio = new Audio(drop.music_preview_url);
+    audio.volume = 0.65;
+    audio.onloadedmetadata = () => {
+      if (startSec > 0 && startSec < (audio.duration || 30)) audio.currentTime = startSec;
+    };
+    audio.ontimeupdate = () => {
+      if (audio.currentTime >= endSec) audio.currentTime = startSec;
+    };
+    audio.play().then(() => setDropAudioPlaying(true)).catch(() => setDropAudioPlaying(false));
+    dropAudioRef.current = audio;
+  };
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -441,10 +476,22 @@ const DropDetail = () => {
               </span>
             )}
             {drop.music_title && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 text-[10px] font-semibold">
-                <Music size={10} />
-                {drop.music_title}
-              </span>
+              <button
+                type="button"
+                onClick={toggleDropMusic}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] font-semibold hover:bg-black/75 transition-colors"
+              >
+                {drop.music_cover ? (
+                  <img src={drop.music_cover} alt="" className="w-3.5 h-3.5 rounded-full object-cover" />
+                ) : (
+                  <Music size={10} />
+                )}
+                <span>
+                  {drop.music_title}
+                  {drop.music_artist ? ` · ${drop.music_artist}` : ''}
+                  {drop.music_preview_url ? (dropAudioPlaying ? ' (Playing)' : ' ▶') : ''}
+                </span>
+              </button>
             )}
             {drop.event_info?.name && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 text-[10px] font-semibold">
@@ -454,6 +501,28 @@ const DropDetail = () => {
             )}
           </div>
         </div>
+
+        {/* Drop Creative Overlays (Drawing & Styled Text Stickers) */}
+        {drop.overlays?.drawingDataUrl && (
+          <img
+            src={drop.overlays.drawingDataUrl}
+            alt=""
+            className="pointer-events-none absolute inset-0 w-full h-full object-contain z-[15]"
+          />
+        )}
+        {drop.overlays?.texts?.map((item) => (
+          <div
+            key={item.id}
+            className={`pointer-events-none absolute z-[16] -translate-x-1/2 -translate-y-1/2 text-center max-w-[85%] break-words whitespace-pre-wrap ${getStoryFontClass(item.font)}`}
+            style={{
+              left: `${item.x}%`,
+              top: `${item.y}%`,
+              ...getStoryTextStyles(item),
+            }}
+          >
+            {item.text}
+          </div>
+        ))}
 
         {/* Floating Reaction Popups */}
         {floatingEmojis.map((item) => (

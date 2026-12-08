@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapPin, Plus, Ticket, Trash2, Music2, Sparkles } from "lucide-react";
+import { MapPin, Plus, Ticket, Trash2, Music2, Sparkles, Search, Loader2, Calendar, PenLine } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export type TicketThemeKey = "sunset" | "ocean" | "peach" | "lemon" | "emerald";
 
@@ -91,6 +92,26 @@ const SAMPLE_CONCERTS: ConcertMemory[] = [
   },
 ];
 
+const POPULAR_EVENTS: Omit<ConcertMemory, "id" | "theme">[] = [
+  { title: "Coldplay: Music Of The Spheres", artist: "Coldplay", venue: "DY Patil Stadium, Mumbai", date: "2025-01-19" },
+  { title: "Dil-Luminati Tour", artist: "Diljit Dosanjh", venue: "JLN Stadium, New Delhi", date: "2024-10-26" },
+  { title: "Lollapalooza India", artist: "Various Artists", venue: "Mahalaxmi Racecourse, Mumbai", date: "2025-03-08" },
+  { title: "Sunburn Festival", artist: "Various Artists", venue: "Vagator, Goa", date: "2024-12-28" },
+  { title: "It Was All A Dream Tour", artist: "Karan Aujla", venue: "Mumbai", date: "2024-12-21" },
+  { title: "The Brownprint Tour", artist: "AP Dhillon", venue: "New Delhi", date: "2024-12-14" },
+  { title: "Mathematics Tour", artist: "Ed Sheeran", venue: "Mahalaxmi Racecourse, Mumbai", date: "2024-03-16" },
+  { title: "The Eras Tour", artist: "Taylor Swift", venue: "Wembley Stadium, London", date: "2024-08-17" },
+];
+
+interface EventSearchResult {
+  id: string;
+  title: string;
+  artist: string;
+  venue: string;
+  date: string;
+  source: "filos" | "popular" | "musicbrainz";
+}
+
 function formatTicketDate(dateStr: string) {
   if (!dateStr) return { day: "--", month: "TBD", year: "" };
   const parsed = new Date(`${dateStr}T00:00:00`);
@@ -112,6 +133,10 @@ const ConcertMemories = ({ profileId, isDark, cardStyle }: ConcertMemoriesProps)
   const storageKey = `filos_concerts_${profileId}`;
   const [concerts, setConcerts] = useState<ConcertMemory[]>([]);
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"search" | "manual">("search");
+  const [eventQuery, setEventQuery] = useState("");
+  const [eventResults, setEventResults] = useState<EventSearchResult[]>([]);
+  const [searchingEvents, setSearchingEvents] = useState(false);
 
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
@@ -139,6 +164,109 @@ const ConcertMemories = ({ profileId, isDark, cardStyle }: ConcertMemoriesProps)
     } catch {
       // Ignore storage quota errors
     }
+  };
+
+  useEffect(() => {
+    if (!open || mode !== "search") return;
+    const controller = new AbortController();
+    const q = eventQuery.trim().toLowerCase();
+
+    const timer = setTimeout(async () => {
+      setSearchingEvents(true);
+      try {
+        const localMatches: EventSearchResult[] = POPULAR_EVENTS.filter(
+          (ev) =>
+            !q ||
+            ev.title.toLowerCase().includes(q) ||
+            ev.artist.toLowerCase().includes(q) ||
+            ev.venue.toLowerCase().includes(q)
+        ).map((ev, i) => ({ id: `pop-${i}`, ...ev, source: "popular" }));
+
+        let dropMatches: EventSearchResult[] = [];
+        try {
+          const { data: dropRows } = await (supabase as any)
+            .from("drops")
+            .select("id, title, event_name, location_name, music_artist, starts_at")
+            .not("event_name", "is", null)
+            .limit(20);
+          dropMatches = (dropRows || [])
+            .map((d: any) => ({
+              id: `drop-${d.id}`,
+              title: (d.event_name || d.title || "").trim(),
+              artist: (d.music_artist || "Live Event").trim(),
+              venue: (d.location_name || "").trim(),
+              date: d.starts_at ? String(d.starts_at).slice(0, 10) : "",
+              source: "filos" as const,
+            }))
+            .filter(
+              (ev: EventSearchResult) =>
+                ev.title &&
+                (!q ||
+                  ev.title.toLowerCase().includes(q) ||
+                  ev.artist.toLowerCase().includes(q) ||
+                  ev.venue.toLowerCase().includes(q))
+            );
+        } catch {
+          // ignore drop lookup errors
+        }
+
+        let mbMatches: EventSearchResult[] = [];
+        if (q.length >= 2) {
+          try {
+            const res = await fetch(
+              `https://musicbrainz.org/ws/2/event?query=${encodeURIComponent(eventQuery.trim())}&fmt=json&limit=10`,
+              { signal: controller.signal }
+            );
+            if (res.ok) {
+              const data = await res.json();
+              mbMatches = (data?.events || []).map((ev: any) => {
+                const placeRel = (ev.relations || []).find((r: any) => r.place);
+                const artistRel = (ev.relations || []).find((r: any) => r.artist);
+                return {
+                  id: `mb-${ev.id}`,
+                  title: ev.name || "Concert",
+                  artist: artistRel?.artist?.name || ev.type || "Live Show",
+                  venue: placeRel?.place?.name || "",
+                  date: ev["life-span"]?.begin || "",
+                  source: "musicbrainz" as const,
+                };
+              });
+            }
+          } catch {
+            // ignore network/abort errors
+          }
+        }
+
+        const seen = new Set<string>();
+        const combined = [...dropMatches, ...localMatches, ...mbMatches].filter((item) => {
+          const key = `${item.title.toLowerCase()}::${item.date}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        if (!controller.signal.aborted) {
+          setEventResults(combined);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchingEvents(false);
+        }
+      }
+    }, q ? 300 : 0);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, mode, eventQuery]);
+
+  const handleSelectEvent = (ev: EventSearchResult) => {
+    setTitle(ev.title);
+    setArtist(ev.artist);
+    setVenue(ev.venue);
+    setDate(ev.date);
+    setMode("manual");
   };
 
   const handleAddConcert = (e: React.FormEvent) => {
@@ -193,7 +321,16 @@ const ConcertMemories = ({ profileId, isDark, cardStyle }: ConcertMemoriesProps)
           </h3>
         </div>
 
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) {
+              setMode("search");
+              setEventQuery("");
+            }
+          }}
+        >
           <DialogTrigger asChild>
             <button
               type="button"
@@ -204,7 +341,7 @@ const ConcertMemories = ({ profileId, isDark, cardStyle }: ConcertMemoriesProps)
             </button>
           </DialogTrigger>
 
-          <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogContent className="sm:max-w-md rounded-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 font-black">
                 <Ticket className="w-5 h-5 text-fuchsia-500" />
@@ -212,7 +349,99 @@ const ConcertMemories = ({ profileId, isDark, cardStyle }: ConcertMemoriesProps)
               </DialogTitle>
             </DialogHeader>
 
-            <form onSubmit={handleAddConcert} className="space-y-4 pt-2">
+            {/* Mode Switcher: Search Event | Add Manually */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-secondary/60">
+              <button
+                type="button"
+                onClick={() => setMode("search")}
+                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
+                  mode === "search"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Search size={13} />
+                <span>Search Event</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("manual")}
+                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
+                  mode === "manual"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <PenLine size={13} />
+                <span>Add Manually</span>
+              </button>
+            </div>
+
+            {mode === "search" ? (
+              <div className="space-y-3 pt-1">
+                <div className="relative">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={eventQuery}
+                    onChange={(e) => setEventQuery(e.target.value)}
+                    placeholder="Search concert, artist, or festival..."
+                    className="pl-8 rounded-xl"
+                  />
+                </div>
+
+                <div className="max-h-64 overflow-y-auto space-y-1.5 pr-0.5">
+                  {searchingEvents ? (
+                    <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 size={15} className="animate-spin" />
+                      <span>Searching events...</span>
+                    </div>
+                  ) : eventResults.length === 0 ? (
+                    <div className="py-8 text-center space-y-2">
+                      <p className="text-xs text-muted-foreground">No matching events found.</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-xl text-xs"
+                        onClick={() => {
+                          setTitle(eventQuery.trim());
+                          setMode("manual");
+                        }}
+                      >
+                        Add &quot;{eventQuery.trim() || "event"}&quot; manually
+                      </Button>
+                    </div>
+                  ) : (
+                    eventResults.map((ev) => (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        onClick={() => handleSelectEvent(ev)}
+                        className="w-full text-left p-2.5 rounded-xl border border-border/60 hover:bg-secondary/60 transition-colors flex items-center gap-3"
+                      >
+                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-fuchsia-500/20 to-orange-400/20 flex items-center justify-center shrink-0">
+                          <Ticket size={16} className="text-fuchsia-500" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold truncate">{ev.title}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {ev.artist}
+                            {ev.venue ? ` · ${ev.venue}` : ""}
+                          </p>
+                        </div>
+                        {ev.date && (
+                          <span className="text-[11px] text-muted-foreground shrink-0 flex items-center gap-1">
+                            <Calendar size={11} />
+                            {ev.date}
+                          </span>
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleAddConcert} className="space-y-4 pt-1">
               <div className="space-y-1.5">
                 <Label htmlFor="concert-title">Concert / Show Name</Label>
                 <Input
@@ -281,6 +510,7 @@ const ConcertMemories = ({ profileId, isDark, cardStyle }: ConcertMemoriesProps)
                 Save Ticket Stub
               </Button>
             </form>
+            )}
           </DialogContent>
         </Dialog>
       </div>

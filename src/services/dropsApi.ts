@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { StoryOverlays } from '@/components/home/storyOverlays';
 
 export type Visibility = 'friends' | 'circle' | 'nearby' | 'public';
 export type Contribute = 'only_me' | 'invited' | 'friends' | 'anyone';
@@ -12,6 +13,9 @@ export interface Drop {
   category: string; visibility: string; contribute: string; cover_url: string | null;
   location_name: string | null; lat: number | null; lng: number | null;
   music_title: string | null; music_artist: string | null;
+  music_cover?: string | null; music_preview_url?: string | null;
+  music_start_seconds?: number | null; music_duration_seconds?: number | null;
+  overlays?: StoryOverlays | null;
   stickers: Sticker[]; poll: Poll | null; event_info: EventInfo | null; challenge?: string | null;
   created_at: string; expires_at: string;
 }
