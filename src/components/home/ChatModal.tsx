@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   ArrowLeft, Send, MoreVertical, Trash2, BellOff, Image as ImageIcon,
@@ -300,14 +301,14 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
           }
         }}
       >
-        <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none [&>button]:hidden">
-          <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-right-4 duration-300">
+        <DialogContent className="w-screen h-[100dvh] max-w-none rounded-none p-0 m-0 border-none bg-zinc-950 text-white [&>button]:hidden">
+          <div className="h-full w-full bg-gradient-to-b from-zinc-900 to-zinc-950 text-white flex flex-col animate-in slide-in-from-right-4 duration-300">
 
             {/* ── Header ── */}
-            <DialogHeader className="px-4 py-3 border-b border-border flex-shrink-0 bg-background/95 backdrop-blur">
+            <DialogHeader className="px-4 py-3 border-b border-white/10 flex-shrink-0 bg-zinc-900/90 backdrop-blur-md">
               <DialogDescription className="sr-only">Chat with {displayName}</DialogDescription>
               <div className="flex items-center gap-3">
-                <Button variant="ghost" size="icon" onClick={() => setSelectedConvId(null)}>
+                <Button variant="ghost" size="icon" onClick={() => setSelectedConvId(null)} className="text-white/80 hover:text-white hover:bg-white/10">
                   <ArrowLeft size={20} />
                 </Button>
                 <button
@@ -344,12 +345,12 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                     }
                   </p>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setShowSearch(!showSearch)}>
+                <Button variant="ghost" size="icon" onClick={() => setShowSearch(!showSearch)} className="text-white/75 hover:text-white hover:bg-white/10">
                   <Search size={18} />
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon"><MoreVertical size={18} /></Button>
+                    <Button variant="ghost" size="icon" className="text-white/75 hover:text-white hover:bg-white/10"><MoreVertical size={18} /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem onClick={() => handleToggleMute(selectedConv.id)}>
@@ -395,8 +396,11 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                   const isEncryptedMsg = msg.is_encrypted;
 
                   return (
-                    <div
+                    <motion.div
                       key={msg.id}
+                      initial={{ opacity: 0, y: 12, scale: 0.96, x: isMe ? 20 : -20 }}
+                      animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                       className={cn("flex group", isMe ? 'justify-end' : 'justify-start')}
                     >
                       {/* Avatar for others in group */}
@@ -411,35 +415,37 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
 
                       <div className="flex flex-col max-w-[75%]">
                         {selectedConv.is_group && !isMe && (
-                          <p className="text-xs font-medium mb-1 ml-1 text-muted-foreground">{sender?.display_name}</p>
+                          <p className="text-xs font-medium mb-1 ml-1 text-white/50">{sender?.display_name}</p>
                         )}
 
-                        <div className={cn(
-                          "rounded-2xl px-4 py-2 shadow-sm relative",
-                          isMe
-                            ? 'bg-primary text-primary-foreground rounded-br-md'
-                            : 'bg-muted text-foreground rounded-bl-md'
-                        )}>
-                          <p className="text-sm break-words">{displayText}</p>
+                        <motion.div
+                          layout
+                          whileHover={{ scale: 1.01, y: -1 }}
+                          transition={{ duration: 0.2, ease: "easeOut" }}
+                          className={cn(
+                            "rounded-2xl px-4 py-2.5 relative",
+                            isMe
+                              ? 'rounded-tr-md bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_8px_24px_-4px_rgba(99,102,241,0.4)]'
+                              : 'rounded-tl-md border border-white/10 bg-zinc-800/90 text-zinc-100 backdrop-blur-sm shadow-[0_4px_12px_-2px_rgba(0,0,0,0.3)]'
+                          )}
+                        >
+                          <p className="text-sm break-words leading-relaxed">{displayText}</p>
 
                           <div className={cn("flex items-center gap-1 mt-1", isMe ? 'justify-end' : 'justify-start')}>
-                            {isEncryptedMsg && (
-                              <Lock size={9} className={cn("opacity-60", isMe ? 'text-primary-foreground' : 'text-muted-foreground')} />
-                            )}
-                            <span className={cn("text-xs", isMe ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
+                            <span className={cn("text-[10px]", isMe ? 'text-white/70' : 'text-white/45')}>
                               {formatTime(msg.created_at)}
                             </span>
                             {isMe && (
                               msg.status === 'read' ? (
-                                <CheckCheck size={14} className="text-blue-300" />
+                                <CheckCheck size={13} className="text-sky-300" />
                               ) : msg.status === 'delivered' ? (
-                                <CheckCheck size={14} className="text-primary-foreground/70" />
+                                <CheckCheck size={13} className="text-white/70" />
                               ) : (
-                                <Check size={14} className="text-primary-foreground/70" />
+                                <Check size={13} className="text-white/70" />
                               )
                             )}
                           </div>
-                        </div>
+                        </motion.div>
                       </div>
 
                       {/* Message actions (reply / delete) */}
@@ -449,7 +455,7 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                       )}>
                         <Button
                           variant="ghost" size="icon"
-                          className="h-7 w-7"
+                          className="h-7 w-7 text-white/60 hover:text-white hover:bg-white/10"
                           onClick={() => setReplyingTo(msg.id)}
                           title="Reply"
                         >
@@ -458,7 +464,7 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                         {isMe && (
                           <Button
                             variant="ghost" size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            className="h-7 w-7 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
                             onClick={() => setMsgToDelete(msg.id)}
                             title="Delete"
                           >
@@ -466,7 +472,7 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                           </Button>
                         )}
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })
               )}
@@ -491,40 +497,49 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
             )}
 
             {/* ── Input bar ── */}
-            <div className="px-4 py-3 border-t border-border flex-shrink-0 bg-background">
+            <div className="px-4 py-3 border-t border-white/10 flex-shrink-0 bg-zinc-950/90">
               {sendError && (
-                <div className="flex items-center gap-2 text-xs text-destructive mb-2">
+                <div className="flex items-center gap-2 text-xs text-rose-400 mb-2">
                   <AlertCircle size={13} />
                   {sendError}
                 </div>
               )}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-800/50 px-2 py-1.5 backdrop-blur-sm focus-within:border-white/20 focus-within:bg-zinc-800/70">
                 <input ref={fileInputRef} type="file" accept="image/*,video/*" onChange={handleFileSelect} className="hidden" />
-                <Button variant="ghost" size="icon" onClick={handleShareMedia} title="Share media">
-                  <ImageIcon size={18} />
+                <Button variant="ghost" size="icon" onClick={handleShareMedia} title="Share media" className="text-white/60 hover:text-white hover:bg-white/10 h-8 w-8">
+                  <ImageIcon size={17} />
                 </Button>
                 <Button variant="ghost" size="icon"
                   onClick={() => toast({ title: "Voice Message", description: "Hold to record (coming soon)" })}
-                  title="Voice message">
-                  <Mic size={18} />
+                  title="Voice message"
+                  className="text-white/60 hover:text-white hover:bg-white/10 h-8 w-8">
+                  <Mic size={17} />
                 </Button>
-                <Input
+                <input
                   ref={inputRef}
+                  type="text"
                   value={messageInput}
                   onChange={(e) => setMessageInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Type a message..."
-                  className="flex-1"
+                  className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35 disabled:cursor-not-allowed"
                   disabled={isSending}
                 />
-                <Button
+                <motion.button
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.92 }}
                   onClick={handleSendMessage}
-                  size="icon"
                   disabled={!messageInput.trim() || isSending}
-                  className="bg-primary hover:bg-primary/90 shrink-0"
+                  aria-label="Send message"
+                  className={cn(
+                    "flex h-8 w-8 items-center justify-center rounded-lg transition-colors shrink-0",
+                    messageInput.trim() && !isSending
+                      ? "bg-indigo-600 text-white hover:bg-indigo-500"
+                      : "bg-white/5 text-white/30"
+                  )}
                 >
-                  <Send size={18} />
-                </Button>
+                  <Send size={16} />
+                </motion.button>
               </div>
             </div>
 
@@ -574,19 +589,19 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
 
   const listContent = (
     <div className={cn(
-      "w-full bg-background flex flex-col",
+      "w-full bg-gradient-to-b from-zinc-900 to-zinc-950 text-white flex flex-col",
       embedded ? "min-h-screen pb-20 max-w-md mx-auto" : "h-full animate-in slide-in-from-left-4 duration-300"
     )}>
       {/* ── Header ── */}
-      <div className="px-4 py-3 border-b border-border bg-background/95 backdrop-blur sticky top-0 z-10">
+      <div className="px-4 py-3 border-b border-white/10 bg-zinc-900/90 backdrop-blur sticky top-0 z-10">
         <div className="flex items-center gap-2">
           {!embedded && (
-            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close messages">
+            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="Close messages" className="text-white/80 hover:text-white hover:bg-white/10">
               <ArrowLeft size={20} />
             </Button>
           )}
           <div className="flex-1">
-            <h2 className="text-lg font-semibold leading-none tracking-tight">Chats</h2>
+            <h2 className="text-lg font-semibold leading-none tracking-tight text-white">Chats</h2>
           </div>
         </div>
       </div>
@@ -594,35 +609,35 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
           <div className="space-y-3 p-4 flex-1 overflow-hidden flex flex-col">
             {/* ── Search ── */}
             <div className="relative flex-shrink-0">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
               <Input
                 placeholder="Search conversations..."
-                className="pl-10"
+                className="pl-10 bg-zinc-800/60 border-white/10 text-white placeholder:text-white/35 rounded-xl"
                 value={listQuery}
                 onChange={(e) => setListQuery(e.target.value)}
               />
             </div>
 
             {/* ── List ── */}
-            <div className="space-y-1 overflow-y-auto flex-1 pr-1">
+            <div className="space-y-1.5 overflow-y-auto flex-1 pr-1">
               {/* AI Friend entry */}
               {listTab === "chats" && !listQuery && (
                 <div
                   onClick={() => setSelectedConvId(AI_FRIEND_ID)}
-                  className="flex items-center gap-3 p-3 rounded-lg cursor-pointer bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10 hover:from-primary/15 hover:via-purple-500/15 hover:to-pink-500/15 border border-primary/20 transition-colors"
+                  className="flex items-center gap-3 p-3 rounded-2xl cursor-pointer bg-gradient-to-r from-indigo-500/15 to-violet-600/15 hover:from-indigo-500/25 hover:to-violet-600/25 border border-indigo-500/25 transition-colors"
                 >
                   <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-md">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md">
                       <Sparkles size={20} />
                     </div>
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 rounded-full border-2 border-zinc-900" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-foreground">Aria</span>
-                      <span className="text-[10px] uppercase tracking-wide bg-primary/20 text-primary px-1.5 py-0.5 rounded">AI</span>
+                      <span className="font-semibold text-sm text-white">Aria</span>
+                      <span className="text-[10px] uppercase tracking-wide bg-indigo-500/25 text-indigo-300 px-1.5 py-0.5 rounded">AI</span>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate">Your AI friend · always here to chat</p>
+                    <p className="text-xs text-white/55 truncate">Your AI friend · always here to chat</p>
                   </div>
                 </div>
               )}
@@ -657,8 +672,8 @@ const ChatModal = ({ open, onOpenChange, embedded = false }: ChatModalProps) => 
                       key={conv.id}
                       onClick={() => setSelectedConvId(conv.id)}
                       className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer",
-                        conv.unreadCount > 0 ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted"
+                        "flex items-center gap-3 p-3 rounded-2xl transition-colors cursor-pointer",
+                        conv.unreadCount > 0 ? "bg-indigo-500/15 hover:bg-indigo-500/20 border border-indigo-500/20" : "hover:bg-white/5"
                       )}
                     >
                       <button

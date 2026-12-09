@@ -30,6 +30,10 @@ const StatusEditor = ({ status, onSave, readOnly = false }: StatusEditorProps) =
   };
 
   if (readOnly || !editing) {
+    if (readOnly && !status.status_text && !status.currently_doing) {
+      return null;
+    }
+
     return (
       <div
         onClick={() => !readOnly && setEditing(true)}

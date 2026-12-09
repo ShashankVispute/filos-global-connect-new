@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Share2, MoreHorizontal, Plus, Palette, Pencil, Moon, Sun, Globe, LogOut, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import FollowListModal, { type FollowTab } from "@/components/profile/FollowListModal";
 import SettingsModal from "@/components/profile/SettingsModal";
 import ProfileCustomizeModal from "@/components/profile/ProfileCustomizeModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -30,10 +32,28 @@ const Profile = () => {
   );
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [followModalOpen, setFollowModalOpen] = useState(false);
+  const [followModalTab, setFollowModalTab] = useState<FollowTab>("followers");
 
   const navigate = useNavigate();
   const { signOut } = useAuthContext();
   const { profileId } = useCurrentProfileId();
+
+  const loadFollowCounts = useCallback(async () => {
+    if (!profileId) return;
+    const [followersRes, followingRes] = await Promise.all([
+      (supabase as any).from("profile_follows").select("id", { count: "exact", head: true }).eq("following_profile_id", profileId),
+      (supabase as any).from("profile_follows").select("id", { count: "exact", head: true }).eq("follower_profile_id", profileId),
+    ]);
+    setFollowersCount(followersRes.count || 0);
+    setFollowingCount(followingRes.count || 0);
+  }, [profileId]);
+
+  useEffect(() => {
+    loadFollowCounts();
+  }, [loadFollowCounts]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -246,6 +266,22 @@ const Profile = () => {
                 </a>
               </div>
             )}
+            <div className="mt-3 flex items-center gap-4 text-xs">
+              <button
+                type="button"
+                onClick={() => { setFollowModalTab("followers"); setFollowModalOpen(true); }}
+                className="hover:underline text-left"
+              >
+                <strong>{followersCount}</strong> followers
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFollowModalTab("following"); setFollowModalOpen(true); }}
+                className="hover:underline text-left"
+              >
+                <strong>{followingCount}</strong> following
+              </button>
+            </div>
           </div>
         </div>
 
@@ -313,6 +349,16 @@ const Profile = () => {
         onOpenChange={setEditProfileOpen}
         profile={profile}
         onSave={handleUpdateProfile}
+      />
+
+      <FollowListModal
+        open={followModalOpen}
+        onOpenChange={setFollowModalOpen}
+        targetProfileId={profile.id}
+        currentProfileId={profile.id}
+        username={profile.username}
+        initialTab={followModalTab}
+        onCountsChange={loadFollowCounts}
       />
 
       {/* Logout Confirmation Dialog */}

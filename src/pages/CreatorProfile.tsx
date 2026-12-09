@@ -9,6 +9,7 @@ import ProfileSkeleton from "@/components/skeletons/ProfileSkeleton";
 import ProfileCurrently from "@/components/profile/ProfileCurrently";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import StatusEditor from "@/components/profile/StatusEditor";
+import FollowListModal, { type FollowTab } from "@/components/profile/FollowListModal";
 import { INTEREST_OPTIONS, PROFILE_THEMES, type ProfileStatus } from "@/hooks/useProfileData";
 import { toast } from "sonner";
 import type { UserPost, UserProfile } from "@/hooks/useUserProfile";
@@ -51,6 +52,8 @@ const CreatorProfile = () => {
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [followModalOpen, setFollowModalOpen] = useState(false);
+  const [followModalTab, setFollowModalTab] = useState<FollowTab>("followers");
 
   const themeConfig = useMemo(
     () => PROFILE_THEMES.find((option) => option.key === theme) || PROFILE_THEMES[0],
@@ -310,12 +313,30 @@ const CreatorProfile = () => {
               </div>
             )}
             <div className="mt-3 flex items-center gap-4 text-xs">
-              <span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!creator.is_private || isFollowing || currentProfileId === creator.id) {
+                    setFollowModalTab("followers");
+                    setFollowModalOpen(true);
+                  }
+                }}
+                className="hover:underline text-left"
+              >
                 <strong>{followersCount}</strong> followers
-              </span>
-              <span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!creator.is_private || isFollowing || currentProfileId === creator.id) {
+                    setFollowModalTab("following");
+                    setFollowModalOpen(true);
+                  }
+                }}
+                className="hover:underline text-left"
+              >
                 <strong>{followingCount}</strong> following
-              </span>
+              </button>
             </div>
           </div>
         </div>
@@ -329,9 +350,11 @@ const CreatorProfile = () => {
 
         {!creator.is_private || isFollowing || currentProfileId === creator.id ? (
           <>
-            <div className={`rounded-2xl ${themeConfig.cardStyle} p-3`}>
-              <StatusEditor status={status} onSave={() => undefined} readOnly />
-            </div>
+            {(status.status_text || status.currently_doing) && (
+              <div className={`rounded-2xl ${themeConfig.cardStyle} p-3`}>
+                <StatusEditor status={status} onSave={() => undefined} readOnly />
+              </div>
+            )}
 
             {creatorAsUserProfile && <ProfileCurrently profile={creatorAsUserProfile} interests={profileInterests} />}
 
@@ -359,6 +382,14 @@ const CreatorProfile = () => {
           </div>
         )}
       </div>
+      <FollowListModal
+        open={followModalOpen}
+        onOpenChange={setFollowModalOpen}
+        targetProfileId={creator.id}
+        currentProfileId={currentProfileId}
+        username={creator.username}
+        initialTab={followModalTab}
+      />
     </div>
   );
 };

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Send, Sparkles, Trash2, MoreVertical } from "lucide-react";
+import { TypingIndicator } from "@/components/ui/chat-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -184,26 +186,26 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
   };
 
   return (
-    <div className="h-full w-full bg-background flex flex-col animate-in slide-in-from-right-4 duration-300">
-      <div className="px-4 py-3 border-b border-border flex items-center gap-3 bg-gradient-to-r from-primary/10 via-purple-500/5 to-pink-500/10 backdrop-blur">
-        <Button variant="ghost" size="icon" onClick={onBack}>
+    <div className="h-full w-full bg-gradient-to-b from-zinc-900 to-zinc-950 text-white flex flex-col animate-in slide-in-from-right-4 duration-300">
+      <div className="px-4 py-3 border-b border-white/10 flex items-center gap-3 bg-zinc-900/90 backdrop-blur-md">
+        <Button variant="ghost" size="icon" onClick={onBack} className="text-white/80 hover:text-white hover:bg-white/10">
           <ArrowLeft size={20} />
         </Button>
         <div className="relative">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-md">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md">
             <Sparkles size={18} />
           </div>
-          <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+          <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 rounded-full border-2 border-zinc-900" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-base font-semibold leading-tight">Aria</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm font-semibold leading-tight text-white">Aria</p>
+          <p className="text-xs text-white/50">
             Your AI Friend · {isTyping ? "typing…" : `${remainingToday}/${DAILY_AI_LIMIT} left today`}
           </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" className="text-white/70 hover:text-white hover:bg-white/10">
               <MoreVertical size={18} />
             </Button>
           </DropdownMenuTrigger>
@@ -219,43 +221,53 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
         {messages.map((m, i) => {
           const isMe = m.role === "user";
           return (
-            <div key={i} className={cn("flex", isMe ? "justify-end" : "justify-start")}>
-              {!isMe && (
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary via-purple-500 to-pink-500 flex items-center justify-center text-white mr-2 shrink-0 mt-1">
-                  <Sparkles size={14} />
-                </div>
-              )}
-              <div
-                className={cn(
-                  "max-w-[78%] rounded-2xl px-4 py-2 shadow-sm whitespace-pre-wrap break-words text-sm",
-                  isMe
-                    ? "bg-primary text-primary-foreground rounded-br-md"
-                    : "bg-muted text-foreground rounded-bl-md",
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 12, scale: 0.96, x: isMe ? 20 : -20 }}
+              animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className={cn("flex w-full", isMe ? "justify-end" : "justify-start")}
+            >
+              <div className={cn("flex items-end gap-2 max-w-[85%]", isMe && "flex-row-reverse")}>
+                {!isMe && (
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shrink-0">
+                    <Sparkles size={14} />
+                  </div>
                 )}
-              >
-                {m.content}
+                <motion.div
+                  layout
+                  whileHover={{ scale: 1.01, y: -1 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className={cn(
+                    "rounded-2xl px-4 py-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed",
+                    isMe
+                      ? "rounded-tr-md bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_8px_24px_-4px_rgba(99,102,241,0.4)]"
+                      : "rounded-tl-md border border-white/10 bg-zinc-800/90 text-zinc-100 backdrop-blur-sm shadow-[0_4px_12px_-2px_rgba(0,0,0,0.3)]",
+                  )}
+                >
+                  {m.content}
+                </motion.div>
               </div>
-            </div>
+            </motion.div>
           );
         })}
-        {isTyping && (
-          <div className="flex justify-start items-end gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary via-purple-500 to-pink-500 flex items-center justify-center text-white">
-              <Sparkles size={14} />
+        <AnimatePresence>
+          {isTyping && (
+            <div className="flex items-end gap-2">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shrink-0">
+                <Sparkles size={14} />
+              </div>
+              <TypingIndicator />
             </div>
-            <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3 flex gap-1">
-              <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: "0ms" }} />
-              <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: "150ms" }} />
-              <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: "300ms" }} />
-            </div>
-          </div>
-        )}
+          )}
+        </AnimatePresence>
         <div ref={endRef} />
       </div>
 
-      <div className="px-4 py-3 border-t border-border bg-background">
-        <div className="flex items-center gap-2">
-          <Input
+      <div className="px-4 py-3 border-t border-white/10 bg-zinc-950/90">
+        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-800/50 px-3 py-1.5 backdrop-blur-sm focus-within:border-white/20 focus-within:bg-zinc-800/70">
+          <input
+            type="text"
             value={input}
             maxLength={AI_FRIEND_MAX_CHARS}
             onChange={(e) => setInput(e.target.value)}
@@ -267,18 +279,25 @@ const AiFriendChat = ({ onBack }: AiFriendChatProps) => {
             }}
             placeholder={remainingToday > 0 ? "Message Aria…" : "Daily limit reached (5/5)"}
             disabled={isStreaming || remainingToday <= 0}
-            className="flex-1"
+            className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/35 disabled:cursor-not-allowed py-1.5"
           />
-          <Button
+          <motion.button
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
             onClick={send}
-            size="icon"
             disabled={!input.trim() || isStreaming || remainingToday <= 0}
-            className="bg-gradient-to-br from-primary to-purple-500 hover:opacity-90"
+            aria-label="Send message"
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-lg transition-colors shrink-0",
+              input.trim() && !isStreaming && remainingToday > 0
+                ? "bg-indigo-600 text-white hover:bg-indigo-500"
+                : "bg-white/5 text-white/30",
+            )}
           >
-            <Send size={18} />
-          </Button>
+            <Send size={16} />
+          </motion.button>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-2 text-center">
+        <p className="text-[10px] text-white/40 mt-2 text-center">
           Aria is an AI companion · {remainingToday}/{DAILY_AI_LIMIT} messages left today (max {AI_FRIEND_MAX_CHARS} chars).
         </p>
       </div>

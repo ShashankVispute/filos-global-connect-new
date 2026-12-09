@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import FollowListModal, { type FollowTab } from '@/components/profile/FollowListModal';
 import { Settings, Grid3x3, Film, Bookmark, Pencil, Share2, Plus, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useCurrentProfileId } from '@/hooks/useCurrentProfileId';
@@ -18,6 +19,24 @@ const ClassicProfile = () => {
   const { profile, photos, clips, loading, updateProfile, createPost } = useUserProfile(profileId);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [followModalOpen, setFollowModalOpen] = useState(false);
+  const [followModalTab, setFollowModalTab] = useState<FollowTab>('followers');
+
+  const loadFollowCounts = useCallback(async () => {
+    if (!profileId) return;
+    const [followersRes, followingRes] = await Promise.all([
+      (supabase as any).from('profile_follows').select('id', { count: 'exact', head: true }).eq('following_profile_id', profileId),
+      (supabase as any).from('profile_follows').select('id', { count: 'exact', head: true }).eq('follower_profile_id', profileId),
+    ]);
+    setFollowersCount(followersRes.count || 0);
+    setFollowingCount(followingRes.count || 0);
+  }, [profileId]);
+
+  useEffect(() => {
+    loadFollowCounts();
+  }, [loadFollowCounts]);
   const [createOpen, setCreateOpen] = useState(false);
 
   useUITheme((profile?.ui_theme ?? 'light') as UITheme);
@@ -89,8 +108,12 @@ const ClassicProfile = () => {
           <div className="flex-1">
             <div className="grid grid-cols-3 gap-2 sm:gap-6 text-center">
               <Stat label="posts" value={photos.length + clips.length} />
-              <Stat label="followers" value={0} />
-              <Stat label="following" value={0} />
+              <button type="button" onClick={() => { setFollowModalTab('followers'); setFollowModalOpen(true); }} className="hover:opacity-80">
+                <Stat label="followers" value={followersCount} />
+              </button>
+              <button type="button" onClick={() => { setFollowModalTab('following'); setFollowModalOpen(true); }} className="hover:opacity-80">
+                <Stat label="following" value={followingCount} />
+              </button>
             </div>
           </div>
         </section>
@@ -163,6 +186,15 @@ const ClassicProfile = () => {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreatePost={createPost}
+      />
+      <FollowListModal
+        open={followModalOpen}
+        onOpenChange={setFollowModalOpen}
+        targetProfileId={profile.id}
+        currentProfileId={profile.id}
+        username={profile.username}
+        initialTab={followModalTab}
+        onCountsChange={loadFollowCounts}
       />
     </div>
   );

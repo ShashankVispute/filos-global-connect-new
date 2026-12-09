@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Radio, ShieldCheck, Camera, Clock, Sparkles, Lock, HelpCircle, Info } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import TermsModal from "@/components/auth/TermsModal";
+import FluidBrandText from "@/components/common/FluidBrandText";
 import filosLogo from "@/assets/filos-logo.png";
 import personDancing from "@/assets/landing/person-dancing.jpg";
 import personLaughing from "@/assets/landing/person-laughing.jpg";
@@ -267,21 +268,12 @@ const Landing = () => {
           <button
             type="button"
             onClick={() => scrollToSection("hero")}
-            className="flex items-center gap-3 group text-left"
+            className="flex items-center group text-left"
           >
-            <div className="px-2.5 py-1 rounded-lg border border-black/20 bg-black/5 flex items-center gap-2 group-hover:bg-black/10 transition-colors">
-              <img
-                src={filosLogo}
-                alt="Filos"
-                className="w-5 h-5 rounded object-cover"
-              />
-              <span className="text-xs font-black tracking-widest uppercase text-[#0A0A0C]">
-                FLS
-              </span>
-            </div>
-            <span className="font-bold text-sm sm:text-base tracking-tight text-[#0A0A0C]">
-              Filos Global
-            </span>
+            <FluidBrandText
+              text="Filos Global"
+              className="text-lg sm:text-xl text-[#0A0A0C]"
+            />
           </button>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold">
